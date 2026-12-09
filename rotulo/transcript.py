@@ -95,6 +95,7 @@ def build_transcript(video_path: Path, language: str, model_size: str) -> Transc
     """Extract audio to a temporary file and transcribe it end to end."""
     with tempfile.TemporaryDirectory(prefix="rotulo_audio_") as tmp_dir:
         wav_path = Path(tmp_dir) / "audio.wav"
+        print("Extrayendo audio del video...")
         extract_audio(video_path, wav_path)
         segments = list(
             transcribe_audio(wav_path, language=language, model_size=model_size)
