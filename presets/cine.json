@@ -1,0 +1,21 @@
+{
+  "name": "Cine",
+  "max_lines": 2,
+  "line_chars": 42,
+  "min_chars": 12,
+  "max_chars": 84,
+  "min_duration": 0.8,
+  "max_duration": 7.0,
+  "max_cps": 17,
+  "pause_split_ms": 300,
+  "merge_gap_s": 1.0,
+  "close_gap_ms": 250,
+  "fade_ms": 150,
+  "font": "Inter",
+  "font_weight": 500,
+  "font_size_pct": 5.2,
+  "color": "#FFFFFF",
+  "shadow": "soft",
+  "position": "bottom-center",
+  "safe_margin_pct": 8
+}
