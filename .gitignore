@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Resultados generados: nunca se suben a git
+salida/
+
+# Metadatos de macOS en discos externos (AppleDouble)
+._*
+.DS_Store

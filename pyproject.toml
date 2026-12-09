@@ -1,0 +1,32 @@
+[project]
+name = "rotulo"
+version = "0.1.0"
+description = "Generador local de subtitulos para video, con estilos editables."
+authors = [
+    { name = "loui89" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "faster-whisper>=1.0.0",
+    "tqdm>=4.66.0",
+]
+
+[project.scripts]
+rotulo = "rotulo.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.uv]
+# El proyecto vive en un disco externo; el cache de uv suele estar en otro
+# volumen, asi que copiar evita el aviso de "no se puede hardlink".
+link-mode = "copy"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
