@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 from typing import Callable
 
-from rotulo.audio import check_ffmpeg
+from localsubs.audio import check_ffmpeg
 
 FFPROBE_BIN = "ffprobe"
 FFMPEG_BIN = "ffmpeg"

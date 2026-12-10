@@ -20,8 +20,8 @@ import subprocess
 from dataclasses import asdict
 from pathlib import Path
 
-from rotulo.editing import cue_from_dict, cue_to_dict, words_from_cues
-from rotulo.segment import (
+from localsubs.editing import cue_from_dict, cue_to_dict, words_from_cues
+from localsubs.segment import (
     CinePreset,
     Cue,
     SegmentStats,
@@ -30,7 +30,7 @@ from rotulo.segment import (
     segment_cine,
     segment_social,
 )
-from rotulo.transcript import (
+from localsubs.transcript import (
     TRANSCRIPT_FILENAME,
     Transcript,
     load_transcript,
@@ -52,11 +52,6 @@ PREVIEW_FILE = "vista_previa.mp4"
 WAVEFORM_FILE = "onda.json"
 THUMBS_DIR = "miniaturas"
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".mkv", ".avi"}
-
-
-# ---------------------------------------------------------------------------
-# Presets and limits
-# ---------------------------------------------------------------------------
 
 
 def load_preset(style: str) -> CinePreset | SocialPreset:
@@ -100,19 +95,12 @@ def _opt_int(value) -> int | None:
     return int(value)
 
 
-# ---------------------------------------------------------------------------
-# Project folder
-# ---------------------------------------------------------------------------
-
-
 class Project:
     def __init__(self, project_id: str):
         if not project_id or "/" in project_id or project_id.startswith("."):
             raise ValueError("Proyecto no válido.")
         self.id = project_id
         self.dir = OUTPUT_ROOT / project_id
-
-    # -- metadata ----------------------------------------------------------
 
     @property
     def meta_path(self) -> Path:
@@ -144,8 +132,6 @@ class Project:
                     self.write_meta(source=str(candidate.resolve()))
                     return candidate.resolve()
         return None
-
-    # -- transcript ---------------------------------------------------------
 
     @property
     def transcript_path(self) -> Path:
@@ -193,8 +179,6 @@ class Project:
         transcript = self.transcript()
         texts = "␟".join(w.text for seg in transcript.segments for w in seg.words)
         return hashlib.sha1(texts.encode("utf-8")).hexdigest()[:16]
-
-    # -- edits per style ------------------------------------------------------
 
     def edit_path(self, style: str) -> Path:
         return self.dir / f"edicion_{style}.json"
@@ -249,8 +233,6 @@ class Project:
             "stats": asdict(stats),
         }
 
-    # -- media for the interface ----------------------------------------------
-
     @property
     def preview_path(self) -> Path:
         return self.dir / PREVIEW_FILE
@@ -297,14 +279,9 @@ def list_projects() -> list[dict]:
     return items
 
 
-# ---------------------------------------------------------------------------
-# Video probing and light media for the interface (FFmpeg)
-# ---------------------------------------------------------------------------
-
-
 def probe_video(video_path: Path) -> dict:
     """Width/height as displayed, duration and frame rate."""
-    from rotulo.burn import probe_video_dimensions
+    from localsubs.burn import probe_video_dimensions
 
     width, height = probe_video_dimensions(video_path)
     cmd = [

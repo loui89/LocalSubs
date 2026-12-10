@@ -2,12 +2,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// La interfaz compilada la sirve el servidor local de Python (rotulo/server).
-// En desarrollo (npm run dev) las llamadas a /api y /fuentes van a ese servidor.
+// npm run dev proxies /api and /fuentes to the local Python server.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
-    outDir: '../rotulo/server/static',
+    outDir: '../localsubs/server/static',
     emptyOutDir: true,
     chunkSizeWarningLimit: 2000,
   },

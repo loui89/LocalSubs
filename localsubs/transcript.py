@@ -11,8 +11,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rotulo.audio import extract_audio
-from rotulo.transcribe import SegmentInfo, WordInfo, transcribe_audio
+from localsubs.audio import extract_audio
+from localsubs.transcribe import SegmentInfo, WordInfo, transcribe_audio
 
 TRANSCRIPT_FILENAME = "transcript.json"
 
@@ -93,7 +93,7 @@ def load_transcript(path: Path) -> Transcript:
 
 def build_transcript(video_path: Path, language: str, model_size: str) -> Transcript:
     """Extract audio to a temporary file and transcribe it end to end."""
-    with tempfile.TemporaryDirectory(prefix="rotulo_audio_") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix="localsubs_audio_") as tmp_dir:
         wav_path = Path(tmp_dir) / "audio.wav"
         print("Extrayendo audio del video...")
         extract_audio(video_path, wav_path)

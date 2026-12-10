@@ -21,7 +21,7 @@ def _port_free(port: int) -> bool:
 def serve(video: Path | None = None, port: int = DEFAULT_PORT, open_browser: bool = True) -> int:
     import uvicorn
 
-    from rotulo.server.app import app, open_video
+    from localsubs.server.app import app, open_video
 
     while not _port_free(port):
         port += 1
@@ -31,7 +31,7 @@ def serve(video: Path | None = None, port: int = DEFAULT_PORT, open_browser: boo
         project = open_video(video)
         url += f"?proyecto={quote(project.id)}"
 
-    print("Rótulo está abierto en tu navegador.")
+    print("LocalSubs está abierto en tu navegador.")
     print(f"  Dirección: {url}")
     print("  Para cerrarlo, vuelve aquí y presiona Control + C.")
 

@@ -23,24 +23,23 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from rotulo.transcribe import WordInfo
-from rotulo.transcript import Transcript
+from localsubs.transcribe import WordInfo
+from localsubs.transcript import Transcript
 
-STRONG_PUNCT = ".!?…"  # sentence-ending punctuation: . ! ? …
+STRONG_PUNCT = ".!?…"
 SOFT_PUNCT = ",;:"  # preferred split points inside a forced split
 
-# Articulos, preposiciones y conjunciones que nunca deben quedar solos al
-# final de una linea en el estilo Cine.
+# Never left alone at the end of a Cine line.
 STICKY_WORDS = frozenset(
     {
-        # articulos
+        # articles
         "el", "la", "los", "las", "un", "una", "unos", "unas", "lo",
-        # preposiciones
+        # prepositions
         "a", "ante", "bajo", "cabe", "con", "contra", "de", "desde",
         "durante", "en", "entre", "hacia", "hasta", "mediante", "para",
         "por", "segun", "según", "sin", "so", "sobre", "tras", "versus",
         "via", "vía",
-        # conjunciones
+        # conjunctions
         "y", "e", "o", "u", "ni", "que", "si", "pero", "mas", "más",
         "sino", "aunque", "porque", "pues", "como",
     }
@@ -255,11 +254,6 @@ def _compute_timing_social(
     return timed
 
 
-# ---------------------------------------------------------------------------
-# Word grouping: decide which words belong to which subtitle cue.
-# ---------------------------------------------------------------------------
-
-
 def _group_words_into_cues(
     words: list[WordInfo], preset: CinePreset, stats: SegmentStats | None = None
 ) -> list[list[WordInfo]]:
@@ -302,11 +296,6 @@ def _ends_with_punct(word_text: str) -> bool:
     return _ends_with(word_text, STRONG_PUNCT) or _ends_with(word_text, SOFT_PUNCT)
 
 
-# ---------------------------------------------------------------------------
-# Splitting a cue so its text fits within max_lines x line_chars.
-# ---------------------------------------------------------------------------
-
-
 def _split_until_fits(words: list[WordInfo], preset: CinePreset) -> list[list[WordInfo]]:
     word_texts = [w.text for w in words]
     if _wrap_lines(word_texts, preset.line_chars, preset.max_lines) is not None:
@@ -342,11 +331,6 @@ def _best_split_point(
 
     split_at = best + 1
     return words[:split_at], words[split_at:]
-
-
-# ---------------------------------------------------------------------------
-# Merging cues that are shorter than min_chars.
-# ---------------------------------------------------------------------------
 
 
 def _can_merge_into_one(words: list[WordInfo], preset: CinePreset) -> bool:
@@ -436,11 +420,6 @@ def _fix_sticky_cue_ends(
     return groups
 
 
-# ---------------------------------------------------------------------------
-# Timing: compute display start/end for each cue.
-# ---------------------------------------------------------------------------
-
-
 def _compute_timing(groups: list[list[WordInfo]], preset: CinePreset) -> list[list[float]]:
     timed: list[list[float]] = []
     for idx, words in enumerate(groups):
@@ -471,11 +450,6 @@ def _close_small_gaps(timed: list[list[float]], preset: CinePreset) -> None:
         gap = timed[i + 1][0] - timed[i][1]
         if 0 <= gap < threshold:
             timed[i][1] = timed[i + 1][0]
-
-
-# ---------------------------------------------------------------------------
-# Line wrapping: turn a cue's words into up to max_lines display lines.
-# ---------------------------------------------------------------------------
 
 
 def _join_words(word_texts: list[str]) -> str:

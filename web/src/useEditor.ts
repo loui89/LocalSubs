@@ -33,7 +33,7 @@ export function useEditor(projectId: string) {
   const [limits, setLimits] = useState<Limits | null>(null)
   const [cues, setCues] = useState<Cue[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  // Historial en refs (no en estado) para que deshacer/rehacer sean exactos.
+  // History lives in refs, not state, so undo and redo never see a stale render.
   const past = useRef<Snapshot[]>([])
   const future = useRef<Snapshot[]>([])
   const [, setHistoryVersion] = useState(0)
@@ -57,7 +57,7 @@ export function useEditor(projectId: string) {
   const [exportState, setExportState] = useState<ExportState>({ fase: 'inactiva', progreso: 0 })
   const [busy, setBusy] = useState(false)
 
-  // Últimos valores para callbacks asíncronos y el autoguardado.
+  // Latest values for async callbacks and autosave.
   const latest = useRef({ style, limits, cues })
   latest.current = { style, limits, cues }
   const transcribingRef = useRef(false)
@@ -69,8 +69,6 @@ export function useEditor(projectId: string) {
     setNotice(message)
     window.setTimeout(() => setNotice((m) => (m === message ? null : m)), 4200)
   }, [])
-
-  // --- carga inicial -------------------------------------------------------
 
   const applyProject = useCallback((data: ProjectData) => {
     setProject(data)
@@ -99,8 +97,6 @@ export function useEditor(projectId: string) {
     reload()
   }, [reload])
 
-  // --- eventos en vivo -------------------------------------------------------
-
   useEffect(() => {
     const source = new EventSource(api.eventsUrl(projectId))
     source.onmessage = (msg) => {
@@ -123,8 +119,7 @@ export function useEditor(projectId: string) {
           })
           if (event.cues && event.style === latest.current.style) setCues(event.cues)
         } else if (event.fase === 'listo') {
-          // Solo si esta página vio la transcripción en curso: al recargar,
-          // el servidor repite el último evento y no debe pisar ediciones.
+          // On reload the server replays its last event; it must not overwrite edits.
           if (transcribingRef.current) {
             transcribingRef.current = false
             if (event.cues) setCues(event.cues)
@@ -155,8 +150,6 @@ export function useEditor(projectId: string) {
     }
     return () => source.close()
   }, [projectId, flash])
-
-  // --- autoguardado ------------------------------------------------------------
 
   const scheduleSave = useCallback(() => {
     dirty.current = true
@@ -203,8 +196,6 @@ export function useEditor(projectId: string) {
     return () => window.removeEventListener('beforeunload', onUnload)
   }, [projectId])
 
-  // --- historial -------------------------------------------------------------------
-
   const commit = useCallback(
     (nextCues: Cue[], nextLimits?: Limits, before?: Snapshot) => {
       const { cues: c, limits: l } = latest.current
@@ -237,8 +228,6 @@ export function useEditor(projectId: string) {
   )
   const undo = useCallback(() => restore(past, future), [restore])
   const redo = useCallback(() => restore(future, past), [restore])
-
-  // --- ediciones -------------------------------------------------------------------
 
   const run = useCallback(
     async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
@@ -303,7 +292,7 @@ export function useEditor(projectId: string) {
     [projectId, run, commit, flash],
   )
 
-  // Arrastres en el timeline: cambios en vivo, una sola entrada en el historial al soltar.
+  // Timeline drags update live and add one history entry on release.
   const beginDrag = useCallback(() => {
     const { cues: c, limits: l } = latest.current
     if (l) dragStart.current = { cues: c, limits: l }
@@ -318,8 +307,6 @@ export function useEditor(projectId: string) {
     if (!before || before.cues === latest.current.cues) return
     commit(latest.current.cues, undefined, before)
   }, [commit])
-
-  // --- estilo y límites (nunca vuelve a transcribir) ---------------------------------
 
   const changeStyle = useCallback(
     async (next: Style) => {
@@ -351,8 +338,6 @@ export function useEditor(projectId: string) {
     },
     [projectId, run, commit, flash],
   )
-
-  // --- transcripción y exportación ---------------------------------------------------
 
   const startTranscription = useCallback(
     async (language: string, quality: string) => {

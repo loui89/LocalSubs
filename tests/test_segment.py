@@ -1,4 +1,4 @@
-"""Tests for the Cine style segmenter (rotulo/segment.py)."""
+"""Tests for the Cine style segmenter (localsubs/segment.py)."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from dataclasses import replace
 
 import pytest
 
-from rotulo.segment import CinePreset, SegmentStats, _merge_short_cues, segment_cine
-from rotulo.transcribe import SegmentInfo, WordInfo
-from rotulo.transcript import Transcript
+from localsubs.segment import CinePreset, SegmentStats, _merge_short_cues, segment_cine
+from localsubs.transcribe import SegmentInfo, WordInfo
+from localsubs.transcript import Transcript
 
 DEFAULT_PRESET = CinePreset(
     name="Cine",
@@ -92,7 +92,6 @@ def test_frase_que_no_cabe_en_2_lineas_se_divide():
         assert len(cue.lines) <= preset.max_lines
         for line in cue.lines:
             assert len(line) <= preset.line_chars or " " not in line
-    # Se preservan todas las palabras, en orden, sin perder ninguna.
     joined = " ".join(w.text for cue in cues for w in cue.words)
     assert joined == "uno dos tres cuatro cinco seis"
     assert stats.split >= 1
@@ -130,8 +129,7 @@ def test_subtitulos_que_pasan_del_maximo_se_parten():
 
 def test_articulos_nunca_quedan_solos_al_final_de_linea():
     preset = replace(DEFAULT_PRESET, line_chars=14, min_chars=1)
-    # "Vamos a la casa" con line_chars=14: un ajuste ingenuo dejaria "a" o "la"
-    # solos al final de la primera linea.
+    # A naive wrap at line_chars=14 would leave "a" or "la" ending the first line.
     words = words_from_spec(
         [
             ("Vamos", 0.3, 0.0),
@@ -149,8 +147,7 @@ def test_articulos_nunca_quedan_solos_al_final_de_linea():
 
 
 def test_articulo_no_queda_solo_al_final_de_un_subtitulo_forzado():
-    # Un corte forzado por max_chars no debe dejar una preposicion colgando
-    # al final de un subtitulo, aunque el corte caiga justo ahi.
+    # Even when the forced cut lands right after it.
     preset = replace(DEFAULT_PRESET, max_chars=17, min_chars=1)
     words = words_from_spec(
         [
@@ -171,10 +168,7 @@ def test_articulo_no_queda_solo_al_final_de_un_subtitulo_forzado():
 
 
 def test_cue_con_pocos_milisegundos_de_margen_se_une_aunque_tenga_caracteres_de_sobra():
-    # Dos subtitulos "cortados" por limites de caracteres en otra parte de la
-    # frase pueden quedar con muy poco tiempo entre ellos (habla continua).
-    # Aunque ambos tengan >= min_chars, si no hay espacio para llegar a
-    # min_duration sin pisar al siguiente, se deben unir.
+    # Both have min_chars, but neither can reach min_duration without overlapping.
     preset = replace(DEFAULT_PRESET, max_chars=84, min_chars=1, min_duration=0.8, merge_gap_s=1.0)
     group_a = words_from_spec([("porque", 0.2, 0.0), ("despues", 0.2, 0.05)])
     group_b = words_from_spec([("de", 0.1, 0.0), ("estar", 0.2, 0.05), ("viendo", 0.2, 0.05)])
@@ -192,23 +186,19 @@ def test_cue_con_pocos_milisegundos_de_margen_se_une_aunque_tenga_caracteres_de_
 
 def test_pausa_larga_no_se_une():
     preset = replace(DEFAULT_PRESET, merge_gap_s=1.0, min_chars=50)
-    # Pausa de 2s, mayor que merge_gap_s: nunca deben unirse aunque ambas
-    # queden por debajo del minimo de caracteres.
+    # The 2 s pause is longer than merge_gap_s.
     words = words_from_spec([("Hola", 0.4, 0.0), ("Adios", 0.4, 2.0)])
     cues, stats = segment_cine(transcript_from_words(words), preset)
 
     assert len(cues) == 2
     assert stats.merged == 0
-    # Cada subtitulo huerfano dura al menos min_duration.
     for cue in cues:
         assert cue.end - cue.start >= preset.min_duration
 
 
 def test_hueco_corto_entre_subtitulos_se_cierra():
     preset = replace(DEFAULT_PRESET, close_gap_ms=250, merge_gap_s=0.0)
-    # Duraciones largas para que el subtitulo no necesite estirarse por
-    # min_duration/cps: el hueco de 100ms (< close_gap_ms) debe cerrarse por
-    # la pasada dedicada a huecos cortos, no por el ajuste de solapamiento.
+    # Long words, so only the short-gap pass (not min_duration) closes the 100 ms gap.
     words = words_from_spec([("Hola.", 1.5, 0.0), ("Adios.", 1.5, 0.1)])
     cues, _ = segment_cine(transcript_from_words(words), preset)
 

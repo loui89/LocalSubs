@@ -1,4 +1,4 @@
-# Rótulo
+# LocalSubs
 
 Generador local de subtítulos para video: entra un video, sale el video con
 subtítulos quemados y los archivos `.srt`, `.vtt` y `.ass`. Todo corre en tu
@@ -40,7 +40,7 @@ Python (no instala nada fuera de esta carpeta).
 ## Uso con la interfaz
 
 ```bash
-uv run rotulo
+uv run localsubs
 ```
 
 Se abre el navegador en una dirección local (`http://127.0.0.1:8760`). Ahí:
@@ -59,8 +59,8 @@ Se abre el navegador en una dirección local (`http://127.0.0.1:8760`). Ahí:
 La vista previa dibuja exactamente el mismo `.ass` que se quema en el MP4, con
 el mismo motor (libass) y las mismas fuentes, así que lo que ves es lo que sale.
 
-Para abrir un video directo en la interfaz (sin copiarlo): `uv run rotulo mivideo.mp4 --ui`.
-Para cerrar Rótulo, vuelve a la Terminal y presiona Control + C.
+Para abrir un video directo en la interfaz (sin copiarlo): `uv run localsubs mivideo.mp4 --ui`.
+Para cerrar LocalSubs, vuelve a la Terminal y presiona Control + C.
 
 Los cambios se guardan solos. Las correcciones de texto también se guardan en
 `transcript.json` (la versión original de Whisper queda en
@@ -80,7 +80,7 @@ Los cambios se guardan solos. Las correcciones de texto también se guardan en
 ## Uso por línea de comandos
 
 ```bash
-uv run rotulo mivideo.mp4 --lang es --model small --burn
+uv run localsubs mivideo.mp4 --lang es --model small --burn
 ```
 
 La primera vez que uses un modelo de Whisper, se descarga una sola vez y
@@ -109,10 +109,10 @@ modelo:
 | `--burn` | También genera el MP4 con subtítulos quemados | apagado |
 | `--retranscribe` | Fuerza una nueva transcripción aunque ya exista `transcript.json` | apagado |
 
-Si `--max-chars` termina pasando de líneas × `--line-chars`, Rótulo lo ajusta
+Si `--max-chars` termina pasando de líneas × `--line-chars`, LocalSubs lo ajusta
 automáticamente y avisa en la Terminal.
 
-Cambiar de estilo nunca vuelve a transcribir: Rótulo reutiliza el mismo
+Cambiar de estilo nunca vuelve a transcribir: LocalSubs reutiliza el mismo
 `transcript.json` y solo rehace la segmentación y los archivos de subtítulos.
 
 ### Qué genera
@@ -133,7 +133,7 @@ Con `--style social`, los archivos llevan el sufijo `_social`
 (`mivideo_social.srt`, etc.) para no pisar los de Cine, así puedes generar y
 comparar ambos estilos del mismo video.
 
-`transcript.json` es la fuente de verdad: si ya existe, Rótulo lo reutiliza
+`transcript.json` es la fuente de verdad: si ya existe, LocalSubs lo reutiliza
 en la siguiente corrida en lugar de volver a transcribir (usa
 `--retranscribe` para forzarlo). Tus videos originales nunca se tocan ni se
 modifican; `salida/` no se sube a git.
@@ -156,10 +156,10 @@ npm install
 npm run build
 ```
 
-La compilación queda en `rotulo/server/static/`, que es lo que sirve
-`uv run rotulo`. Esa carpeta sí se guarda en git, así quien descarga Rótulo
+La compilación queda en `localsubs/server/static/`, que es lo que sirve
+`uv run localsubs`. Esa carpeta sí se guarda en git, así quien descarga LocalSubs
 no necesita Node.js. Si cambias algo en `web/`, vuelve a compilar y guarda
-también la carpeta `rotulo/server/static/` en el mismo commit.
+también la carpeta `localsubs/server/static/` en el mismo commit.
 
 ## Próximos pasos
 

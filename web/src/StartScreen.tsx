@@ -28,7 +28,7 @@ export default function StartScreen({ onOpen }: { onOpen: (id: string, choice: S
         setQualities(data.calidades)
         setRecents(data.recientes)
       })
-      .catch(() => setError('No hay conexión con el servidor local de Rótulo. ¿Sigue abierta la Terminal?'))
+      .catch(() => setError('No hay conexión con el servidor local de LocalSubs. ¿Sigue abierta la Terminal?'))
   }, [])
 
   const selected = qualities.find((q) => q.key === quality)
@@ -78,7 +78,7 @@ export default function StartScreen({ onOpen }: { onOpen: (id: string, choice: S
     >
       <header className="flex items-center gap-3 border-b border-borde px-6 py-3">
         <Logo />
-        <span className="text-[15px] font-bold">Rótulo</span>
+        <h1 className="text-[15px] font-bold">LocalSubs</h1>
         <span className="min-w-0 truncate text-texto-2">Subtítulos locales, sin nube y sin cuentas</span>
       </header>
 
@@ -98,7 +98,7 @@ export default function StartScreen({ onOpen }: { onOpen: (id: string, choice: S
                 <span className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                   <span className="block h-full bg-acento transition-[width] duration-200" style={{ width: `${Math.round(upload.fraction * 100)}%` }} />
                 </span>
-                <span className="text-texto-2">Copiando el video a Rótulo… {Math.round(upload.fraction * 100)}%</span>
+                <span className="text-texto-2">Copiando el video a LocalSubs… {Math.round(upload.fraction * 100)}%</span>
               </motion.div>
             ) : (
               <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-3">
@@ -178,7 +178,7 @@ export default function StartScreen({ onOpen }: { onOpen: (id: string, choice: S
 
         {recents.length > 0 && (
           <section className="flex flex-col gap-2">
-            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-texto-2">Recientes</h2>
+            <h2 className="text-[14px] font-semibold">Recientes</h2>
             <ul className="flex flex-col gap-1.5">
               {recents.map((r) => (
                 <li key={r.id}>

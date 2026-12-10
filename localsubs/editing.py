@@ -1,12 +1,12 @@
-"""Manual cue editing used by the local interface (fase 3).
+"""Manual cue editing used by the local interface.
 
 Pure functions: they take cues and a preset and return new cues, without
-touching disk. The server (rotulo/server) calls them and the interface keeps
+touching disk. The server (localsubs/server) calls them and the interface keeps
 the undo history.
 
 A cue always keeps the transcript words it covers, so the same edits can be
 exported in any format and text corrections can flow back into
-transcript.json (see rotulo/project.py).
+transcript.json (see localsubs/project.py).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import replace
 
-from rotulo.segment import (
+from localsubs.segment import (
     CinePreset,
     Cue,
     SocialPreset,
@@ -22,16 +22,11 @@ from rotulo.segment import (
     _join_words,
     _wrap_lines,
 )
-from rotulo.transcribe import WordInfo
+from localsubs.transcribe import WordInfo
 
 
 class EditError(ValueError):
     """An edit that cannot be applied; the message is shown to the user."""
-
-
-# ---------------------------------------------------------------------------
-# Serialization (the interface talks JSON)
-# ---------------------------------------------------------------------------
 
 
 def new_cue_id() -> str:
@@ -83,11 +78,6 @@ def cue_from_dict(d: dict) -> tuple[Cue, str]:
     return cue, str(d.get("id") or new_cue_id())
 
 
-# ---------------------------------------------------------------------------
-# Line layout
-# ---------------------------------------------------------------------------
-
-
 def layout_lines(word_texts: list[str], preset: CinePreset | SocialPreset) -> list[str]:
     """Lay out words in lines with the same rules as the segmenter.
 
@@ -110,11 +100,6 @@ def layout_lines(word_texts: list[str], preset: CinePreset | SocialPreset) -> li
 def rebuild_cue(cue: Cue, preset: CinePreset | SocialPreset) -> Cue:
     texts = [w.text for w in cue.words]
     return replace(cue, text=_join_words(texts), lines=layout_lines(texts, preset))
-
-
-# ---------------------------------------------------------------------------
-# Edits
-# ---------------------------------------------------------------------------
 
 
 def edit_cue_text(cue: Cue, new_text: str, preset: CinePreset | SocialPreset) -> Cue:

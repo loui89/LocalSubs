@@ -1,5 +1,5 @@
 [project]
-name = "rotulo"
+name = "localsubs"
 version = "0.1.0"
 description = "Generador local de subtitulos para video, con estilos editables."
 authors = [
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-rotulo = "rotulo.cli:main"
+localsubs = "localsubs.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]

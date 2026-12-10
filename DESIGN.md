@@ -1,9 +1,41 @@
-# DESIGN.md: reglas de diseño de la interfaz de Rótulo
+# DESIGN.md: reglas de diseño de la interfaz de LocalSubs
 
 Fuente: `docs/SPEC.md`, sección "Diseño y movimiento". La referencia visual
 es `design/referencia-ui.jpg` (editor móvil oscuro, un solo acento amarillo,
 pistas de colores en el timeline). Estas reglas aplican a todo lo que está en
 `web/`.
+
+## Dirección
+
+Lectura: editor de escritorio para creadores que suben video a redes, con
+lenguaje de editor de video oscuro.
+
+`Dial: ENERGY 1 / RHYTHM 1 / MOTION 2`
+
+- ENERGY 1: es una herramienta; lo que importa es el video, la interfaz no
+  compite con él.
+- RHYTHM 1: los paneles se repiten igual a propósito, para que cada control
+  esté siempre en el mismo lugar.
+- MOTION 2: el movimiento solo aparece donde informa algo (palabras que entran
+  en vivo, selección, progreso de exportación), nunca de adorno.
+
+Por qué cada decisión, en una línea:
+
+- Fondo oscuro: el video y sus colores se juzgan mejor sobre negro, como en
+  cualquier editor de video.
+- Amarillo como único acento: marca lo seleccionado y lo activo; no se usa en
+  nada más, así siempre se sabe dónde está el foco.
+- Morado y azul en el timeline: separan las pistas de subtítulos y audio sin
+  confundirse con el amarillo de selección.
+- Naranja y rojo: solo para avisos de caracteres fuera de rango.
+- Inter: la vista previa y el video final tienen que dibujar el subtítulo con
+  el mismo archivo de fuente; Inter tiene licencia libre para incluirla en el
+  proyecto y se lee bien a tamaño chico.
+- Layout de editor (vista previa, lista de frases y timeline): es el orden en
+  que se trabaja: ver, corregir y ajustar tiempos.
+- Íconos de trazo propios en `web/src/icons.tsx`: cada uno dibuja la acción
+  que hace (tijeras para dividir, flecha de regreso para deshacer, descarga
+  para exportar) y no dependen de una librería externa.
 
 ## Tokens
 
@@ -63,7 +95,7 @@ Librería: `motion` (`motion/react`).
 ## Regla clave: la vista previa es el video final
 
 La vista previa no dibuja los subtítulos con HTML. El servidor genera el mismo
-`.ass` que se quema al exportar (`rotulo/export/ass.py`, `build_ass`) y el
+`.ass` que se quema al exportar (`localsubs/export/ass.py`, `build_ass`) y el
 navegador lo dibuja con libass (JASSUB) usando las mismas fuentes de `fonts/`.
 Cualquier cambio de estilo se hace en `ass.py`, nunca solo en la interfaz.
 

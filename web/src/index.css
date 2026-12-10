@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Inter viene incluida en el proyecto (fonts/), nada se descarga de internet. */
 @font-face {
   font-family: "Inter";
   src: url("/fuentes/Inter-Regular.ttf") format("truetype");
@@ -20,7 +19,7 @@
   font-display: swap;
 }
 
-/* Tokens de docs/SPEC.md, "Diseño y movimiento" (ver DESIGN.md). */
+/* Design tokens: see DESIGN.md. */
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --color-fondo: #0b0b0d;
@@ -55,11 +54,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-button {
+button,
+select,
+label[for] {
   cursor: pointer;
 }
-button:disabled {
-  cursor: default;
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* 44px tap targets; timeline blocks are exempt because their width is their duration. */
+@media (pointer: coarse), (max-width: 639px) {
+  :where(button, select, a[href]):not([data-timeline] *) {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 :focus-visible {
@@ -67,7 +77,7 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* Texto de bloques del timeline: se desvanece al final, nunca se monta sobre el vecino. */
+/* Timeline block text fades out instead of running into the next block. */
 .fade-end {
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
   mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);

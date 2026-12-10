@@ -50,7 +50,6 @@ export default function Timeline(props: Props) {
   const pps = (Math.max(viewW - 16, 200) / safeDuration) * zoom // píxeles por segundo
   const totalW = safeDuration * pps
 
-  // Con la reproducción en marcha, el timeline sigue al cursor.
   useEffect(() => {
     const el = scrollRef.current
     if (!el || !playing) return
@@ -67,7 +66,6 @@ export default function Timeline(props: Props) {
     return out
   }, [safeDuration, step])
 
-  // --- arrastre de bloques -------------------------------------------------------
   const drag = useRef<{
     id: string
     mode: DragMode
@@ -136,13 +134,12 @@ export default function Timeline(props: Props) {
     try {
       ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
     } catch {
-      /* ya liberado */
+      /* pointer was already released */
     }
     if (d?.started) props.onDragEnd()
     else props.onSeek(cue.start + Math.min(0.25, (cue.end - cue.start) / 2))
   }
 
-  // --- clic o arrastre sobre la regla / pistas: mover el cursor -------------------
   const scrubbing = useRef(false)
   function timeAt(clientX: number) {
     const el = scrollRef.current
@@ -194,6 +191,7 @@ export default function Timeline(props: Props) {
 
         <div ref={scrollRef} className="scroll-thin min-w-0 flex-1 overflow-x-auto overflow-y-hidden pb-1">
           <div
+            data-timeline
             className="relative flex flex-col gap-2"
             style={{ width: totalW + 16 }}
             onPointerDown={(e) => {
@@ -205,7 +203,6 @@ export default function Timeline(props: Props) {
             onPointerMove={(e) => scrubbing.current && props.onSeek(timeAt(e.clientX))}
             onPointerUp={() => (scrubbing.current = false)}
           >
-            {/* Regla */}
             <div className="relative h-[18px] select-none">
               {ticks.map((t, i) => (
                 <span
@@ -218,7 +215,6 @@ export default function Timeline(props: Props) {
               ))}
             </div>
 
-            {/* Video */}
             <div className="relative h-11 overflow-hidden rounded-lg bg-white/[0.03]">
               {props.thumbs.map((name, i) => {
                 const interval = safeDuration / props.thumbs.length
@@ -236,7 +232,6 @@ export default function Timeline(props: Props) {
               })}
             </div>
 
-            {/* Subtítulos */}
             <div className="relative h-[52px] rounded-lg bg-white/[0.03]">
               <AnimatePresence initial={false}>
                 {cues.map((cue) => {
@@ -305,10 +300,8 @@ export default function Timeline(props: Props) {
               </AnimatePresence>
             </div>
 
-            {/* Audio */}
             <Waveform peaks={props.waveform} rate={props.waveformRate} width={totalW} />
 
-            {/* Cursor de reproducción */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute bottom-0 top-0 z-20 w-0.5 bg-white"

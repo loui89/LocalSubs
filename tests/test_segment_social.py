@@ -1,4 +1,4 @@
-"""Tests for the Social style segmenter (rotulo/segment.py)."""
+"""Tests for the Social style segmenter (localsubs/segment.py)."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from dataclasses import replace
 
 import pytest
 
-from rotulo.segment import SocialPreset, segment_social
-from rotulo.transcribe import SegmentInfo, WordInfo
-from rotulo.transcript import Transcript
+from localsubs.segment import SocialPreset, segment_social
+from localsubs.transcribe import SegmentInfo, WordInfo
+from localsubs.transcript import Transcript
 
 DEFAULT_PRESET = SocialPreset(
     name="Social",
@@ -77,8 +77,7 @@ def test_respeta_max_chars_aunque_haya_menos_de_3_palabras():
 
 def test_duracion_es_la_de_las_propias_palabras_sin_estirar():
     preset = DEFAULT_PRESET
-    # Pausa larga despues del grupo para que no entre en juego el cierre de
-    # huecos cortos: la duracion debe ser exactamente la de las palabras.
+    # Long pause after the group so gap closing does not stretch it.
     words = words_from_spec([("Hola", 0.3, 0.0), ("mundo", 0.2, 0.1), ("ya", 0.1, 2.0)])
     cues, _ = segment_social(transcript_from_words(words), preset)
 
@@ -101,8 +100,7 @@ def test_pausa_larga_corta_aunque_quepan_mas_palabras():
 def test_hueco_corto_entre_subtitulos_se_cierra():
     preset = replace(DEFAULT_PRESET, close_gap_ms=250)
     words = words_from_spec([("Hola", 1.0, 0.0), ("mundo", 0.1, 1.0), ("mas", 1.0, 0.1)])
-    # Tres grupos de 1 palabra forzados por max_chars pequeno, para aislar el
-    # cierre de huecos del resto de la logica de agrupacion.
+    # A small max_chars forces one word per group, isolating gap closing.
     preset = replace(preset, max_chars=4)
     cues, _ = segment_social(transcript_from_words(words), preset)
 

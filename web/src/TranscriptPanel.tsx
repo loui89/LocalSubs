@@ -29,7 +29,7 @@ export default function TranscriptPanel(props: Props) {
   const showSetup = !live && (!props.transcribed || setupOpen)
   const listRef = useRef<HTMLDivElement>(null)
 
-  // La fila elegida siempre a la vista; durante la transcripción, la última.
+  // Keeps the selected row in view; while transcribing, the newest one.
   useEffect(() => {
     const list = listRef.current
     if (!list) return

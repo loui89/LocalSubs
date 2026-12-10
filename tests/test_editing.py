@@ -1,4 +1,4 @@
-"""Tests for manual cue editing (rotulo/editing.py) used by the interface."""
+"""Tests for manual cue editing (localsubs/editing.py) used by the interface."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from rotulo.editing import (
+from localsubs.editing import (
     EditError,
     cue_from_dict,
     cue_to_dict,
@@ -16,9 +16,9 @@ from rotulo.editing import (
     split_cue,
     words_from_cues,
 )
-from rotulo.export.ass import build_ass
-from rotulo.segment import CinePreset, Cue, SocialPreset
-from rotulo.transcribe import WordInfo
+from localsubs.export.ass import build_ass
+from localsubs.segment import CinePreset, Cue, SocialPreset
+from localsubs.transcribe import WordInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 CINE = CinePreset.load(ROOT / "presets" / "cine.json")

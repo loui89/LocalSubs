@@ -20,6 +20,7 @@ salida/
 .DS_Store
 
 # Interfaz (fase 3): dependencias de Node. La compilacion
-# (rotulo/server/static/) SI se sube, para que quien descargue el proyecto
+# (localsubs/server/static/) SI se sube, para que quien descargue el proyecto
 # no necesite Node.
 web/node_modules/
+

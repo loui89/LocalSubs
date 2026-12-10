@@ -1,6 +1,6 @@
 """ASS (Advanced SubStation Alpha) subtitle exporter.
 
-Produces the file that FFmpeg + libass burn onto the video (rotulo/burn.py).
+Produces the file that FFmpeg + libass burn onto the video (localsubs/burn.py).
 
 - Estilo Cine: fuente Inter, centro inferior, sombra suave y fundido.
 - Estilo Social: fuente Inter en negrita, contorno marcado, rebote de
@@ -13,15 +13,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from rotulo.segment import Cue, CinePreset, SocialPreset
+from localsubs.segment import Cue, CinePreset, SocialPreset
 
-# Nombres de familia (y si hace falta el flag Bold) que libass debe pedir,
-# segun el peso del preset. Deben coincidir con los nombres internos de los
-# TTF estaticos en fonts/ (ver tabla de name-records de cada archivo).
+# Family names libass must request; they match the name records inside fonts/*.ttf.
 _FONT_BY_WEIGHT = {
     400: ("Inter", 0),
     500: ("Inter Medium", 0),
-    700: ("Inter", -1),  # Inter-Bold.ttf esta registrado como "Inter" + Bold
+    700: ("Inter", -1),  # Inter-Bold.ttf registers as "Inter" with the Bold flag
 }
 
 _ALIGNMENT_BY_POSITION = {
@@ -55,7 +53,7 @@ def _escape_ass_text(text: str) -> str:
 
 def _script_info(preset, video_width: int, video_height: int) -> str:
     return f"""[Script Info]
-Title: Rotulo - {preset.name}
+Title: LocalSubs - {preset.name}
 ScriptType: v4.00+
 WrapStyle: 0
 ScaledBorderAndShadow: yes
@@ -109,9 +107,7 @@ def _build_cine_ass(
     margin_v = round(preset.safe_margin_pct / 100 * video_height)
     alignment = _ALIGNMENT_BY_POSITION.get(preset.position, 2)
     primary_color = _hex_to_ass_color(preset.color, alpha=0)
-    # Sombra suave: desplazada y semitransparente, proporcional al alto del
-    # video. Sin \\blur: libass no lo escala con la resolucion, asi que en un
-    # 1080p (o en la vista previa) dejaba el texto borroso.
+    # No \\blur: libass blurs in pixels, so it would differ between preview and export.
     back_color = _hex_to_ass_color("#000000", alpha=0x60)
     shadow = max(1, round(video_height * 0.0018))
 
@@ -168,8 +164,7 @@ def _social_events(cue: Cue, preset: SocialPreset, highlight_color: str, pop_ms:
     pop_tag = f"\\fscx60\\fscy60\\t(0,{pop_ms},\\fscx105\\fscy105)\\t({pop_ms},{pop_ms + 80},\\fscx100\\fscy100)"
 
     for i, active_word in enumerate(cue.words):
-        # Clamp to the cue: after a manual timing edit a word can fall
-        # partly outside its cue.
+        # A manual timing edit can leave a word partly outside its cue.
         seg_start = min(max(active_word.start, cue.start), cue.end)
         seg_end = cue.words[i + 1].start if i + 1 < n else cue.end
         seg_end = min(max(seg_end, seg_start), cue.end)

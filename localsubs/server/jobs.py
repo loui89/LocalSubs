@@ -11,14 +11,14 @@ import threading
 import traceback
 from pathlib import Path
 
-from rotulo.audio import extract_audio
-from rotulo.burn import burn_subtitles
-from rotulo.editing import cue_from_dict, cue_to_dict
-from rotulo.export.ass import write_ass
-from rotulo.export.srt import write_srt
-from rotulo.export.vtt import write_vtt
-from rotulo.media import make_preview, make_thumbnails, make_waveform
-from rotulo.project import (
+from localsubs.audio import extract_audio
+from localsubs.burn import burn_subtitles
+from localsubs.editing import cue_from_dict, cue_to_dict
+from localsubs.export.ass import write_ass
+from localsubs.export.srt import write_srt
+from localsubs.export.vtt import write_vtt
+from localsubs.media import make_preview, make_thumbnails, make_waveform
+from localsubs.project import (
     FONTS_DIR,
     Project,
     limits_of,
@@ -26,11 +26,10 @@ from rotulo.project import (
     probe_video,
     segment,
 )
-from rotulo.server.events import EventHub
-from rotulo.transcribe import MODEL_SIZES_MB, is_model_cached, transcribe_audio
-from rotulo.transcript import Transcript, save_transcript
+from localsubs.server.events import EventHub
+from localsubs.transcribe import MODEL_SIZES_MB, is_model_cached, transcribe_audio
+from localsubs.transcript import Transcript, save_transcript
 
-# Calidad que elige el usuario -> modelo de Whisper.
 QUALITIES = {
     "rapida": {"label": "Rápida", "model": "base"},
     "equilibrada": {"label": "Equilibrada", "model": "small"},
@@ -69,11 +68,6 @@ def quality_options() -> list[dict]:
     ]
 
 
-# ---------------------------------------------------------------------------
-# Transcription (live)
-# ---------------------------------------------------------------------------
-
-
 def start_transcription(hub: EventHub, project: Project, source: Path, language: str, quality: str, style: str) -> bool:
     model = QUALITIES.get(quality, QUALITIES["equilibrada"])["model"]
     return _start(project.id, "transcripcion", _transcribe, hub, project, source, language, model, style)
@@ -95,7 +89,7 @@ def _transcribe(hub: EventHub, project: Project, source: Path, language: str, mo
         )
         preset, _ = preset_with_limits(style, project.read_meta().get("limits", {}).get(style))
         collected = []
-        with tempfile.TemporaryDirectory(prefix="rotulo_audio_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="localsubs_audio_") as tmp:
             wav = Path(tmp) / "audio.wav"
             extract_audio(source, wav)
             for seg in transcribe_audio(wav, language=language, model_size=model):
@@ -127,11 +121,6 @@ def _transcribe(hub: EventHub, project: Project, source: Path, language: str, mo
     except Exception as exc:  # noqa: BLE001 - the user must see any failure
         traceback.print_exc()
         send(fase="error", texto=f"No se pudo transcribir: {exc}", progreso=0.0)
-
-
-# ---------------------------------------------------------------------------
-# Preview media
-# ---------------------------------------------------------------------------
 
 
 def start_media(hub: EventHub, project: Project, source: Path) -> bool:
@@ -169,11 +158,6 @@ def _media(hub: EventHub, project: Project, source: Path) -> None:
     except Exception as exc:  # noqa: BLE001
         traceback.print_exc()
         send(f"No se pudo preparar la vista previa: {exc}")
-
-
-# ---------------------------------------------------------------------------
-# Export
-# ---------------------------------------------------------------------------
 
 
 def start_export(hub: EventHub, project: Project, source: Path, style: str, limits: dict, cues: list[dict], burn: bool) -> bool:

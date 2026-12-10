@@ -12,9 +12,7 @@ from tqdm import tqdm
 DEFAULT_MODEL = "small"
 DEFAULT_LANGUAGE = "es"
 
-# Tamanos aproximados de descarga (MB) de los modelos de faster-whisper,
-# segun los repos "Systran/faster-whisper-<modelo>" en Hugging Face.
-# Se descargan una sola vez y quedan en cache local (~/.cache/huggingface).
+# Approximate download size (MB); models are cached in ~/.cache/huggingface.
 MODEL_SIZES_MB: dict[str, int] = {
     "tiny": 75,
     "base": 145,

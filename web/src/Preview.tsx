@@ -2,9 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import JASSUB from 'jassub'
 import type { VideoInfo } from './api.ts'
 
-// La vista previa dibuja el MISMO archivo .ass que se quema al exportar, con
-// libass compilado para el navegador (JASSUB) y las mismas fuentes de fonts/.
-// Así lo que se ve aquí es lo que sale en el MP4.
+// Renders the exact .ass the export burns, with libass (JASSUB) and the same fonts.
 
 const FONT_FILES = ['Inter-Regular.ttf', 'Inter-Medium.ttf', 'Inter-Bold.ttf']
 const fontUrl = (name: string) => new URL(`/fuentes/${name}`, window.location.href).href
@@ -41,8 +39,7 @@ const Preview = forwardRef<PreviewHandle, Props>(function Preview(
   const width = info?.width || 1920
   const height = info?.height || 1080
 
-  // Crea el renderizador: sobre el <video> cuando la vista previa está lista;
-  // antes, sobre un lienzo negro (para ver los subtítulos mientras transcribe).
+  // Until the preview video is ready, render on a blank canvas so live subtitles still show.
   useEffect(() => {
     let cancelled = false
     let instance: JASSUB | null = null
@@ -84,7 +81,6 @@ const Preview = forwardRef<PreviewHandle, Props>(function Preview(
     }
   }, [videoUrl, width, height])
 
-  // Nuevo .ass (edición, estilo o límites): se cambia al instante.
   useEffect(() => {
     const r = rendererRef.current
     if (!r || !readyRef.current) return
@@ -98,13 +94,12 @@ const Preview = forwardRef<PreviewHandle, Props>(function Preview(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ass])
 
-  // Sin video: dibuja a mano el instante elegido.
+  // Canvas mode has no video clock, so render the chosen time by hand.
   useEffect(() => {
     if (videoUrl || !rendererRef.current || !readyRef.current) return
     manual(rendererRef.current, time, width, height)
   }, [time, videoUrl, width, height])
 
-  // Al entrar una frase nueva durante la transcripción: fundido suave.
   useEffect(() => {
     if (!flashKey) return
     const el = rendererRef.current?._canvas

@@ -1,5 +1,3 @@
-// Íconos de trazo simples (sin emoji ni librerías externas).
-
 interface IconProps {
   size?: number
   className?: string

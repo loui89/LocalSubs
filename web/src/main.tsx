@@ -6,7 +6,6 @@ import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* Con "reducir movimiento" activado en la Mac, todo se vuelve fundidos simples. */}
     <MotionConfig reducedMotion="user">
       <App />
     </MotionConfig>

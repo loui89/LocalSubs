@@ -1,10 +1,10 @@
-"""WebVTT subtitle exporter."""
+"""SRT (SubRip) subtitle exporter."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from rotulo.segment import Cue
+from localsubs.segment import Cue
 
 
 def _format_time(seconds: float) -> str:
@@ -12,11 +12,11 @@ def _format_time(seconds: float) -> str:
     hours, rem = divmod(total_ms, 3_600_000)
     minutes, rem = divmod(rem, 60_000)
     secs, ms = divmod(rem, 1000)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}.{ms:03d}"
+    return f"{hours:02d}:{minutes:02d}:{secs:02d},{ms:03d}"
 
 
-def write_vtt(cues: list[Cue], output_path: Path) -> None:
-    lines: list[str] = ["WEBVTT", ""]
+def write_srt(cues: list[Cue], output_path: Path) -> None:
+    lines: list[str] = []
     for idx, cue in enumerate(cues, start=1):
         lines.append(str(idx))
         lines.append(f"{_format_time(cue.start)} --> {_format_time(cue.end)}")

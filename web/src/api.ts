@@ -1,4 +1,3 @@
-// Tipos y llamadas al servidor local (rotulo/server/app.py).
 
 export type Style = 'cine' | 'social'
 
@@ -118,7 +117,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
       const data = await res.json()
       if (data?.detail) message = String(data.detail)
     } catch {
-      /* respuesta sin JSON */
+      /* error body is not JSON; keep the status text */
     }
     throw new Error(message)
   }
@@ -174,8 +173,6 @@ export const api = {
   thumbUrl: (id: string, name: string) => `${p(id)}/miniaturas/${encodeURIComponent(name)}`,
   eventsUrl: (id: string) => `${p(id)}/eventos`,
 }
-
-// --- utilidades de tiempo y caracteres ---
 
 export function formatTime(t: number, withTenths = true): string {
   const safe = Math.max(0, t)

@@ -1,4 +1,4 @@
-"""Local server for the Rótulo interface (fase 3).
+"""Local server for the LocalSubs interface.
 
 Runs only on this computer (127.0.0.1). The browser page talks to it to
 open a video, watch the live transcription, edit subtitles and export.
@@ -17,7 +17,7 @@ from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from rotulo.editing import (
+from localsubs.editing import (
     EditError,
     cue_from_dict,
     cue_to_dict,
@@ -26,8 +26,8 @@ from rotulo.editing import (
     new_cue_id,
     split_cue,
 )
-from rotulo.export.ass import build_ass
-from rotulo.project import (
+from localsubs.export.ass import build_ass
+from localsubs.project import (
     FONTS_DIR,
     OUTPUT_ROOT,
     STYLES,
@@ -39,8 +39,8 @@ from rotulo.project import (
     probe_video,
     project_id_for,
 )
-from rotulo.server import jobs
-from rotulo.server.events import EventHub
+from localsubs.server import jobs
+from localsubs.server.events import EventHub
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 UPLOADS_DIR = OUTPUT_ROOT / "_videos"
@@ -54,12 +54,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Rótulo", lifespan=lifespan, docs_url=None, redoc_url=None)
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
+app = FastAPI(title="LocalSubs", lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
 def _project(project_id: str) -> Project:
@@ -157,11 +152,6 @@ def _project_payload(project: Project) -> dict:
     return data
 
 
-# ---------------------------------------------------------------------------
-# Start screen
-# ---------------------------------------------------------------------------
-
-
 @app.get("/api/inicio")
 def start_screen():
     return {"calidades": jobs.quality_options(), "recientes": list_projects()}
@@ -204,11 +194,6 @@ async def upload(file: UploadFile = File(...)):
 def open_path(payload: dict = Body(...)):
     project = open_video(Path(str(payload.get("path", ""))).expanduser())
     return {"id": project.id}
-
-
-# ---------------------------------------------------------------------------
-# Project
-# ---------------------------------------------------------------------------
 
 
 @app.get("/api/proyectos/{project_id}")
@@ -365,10 +350,6 @@ def open_folder(project_id: str):
         subprocess.run(["open", str(project.dir)], check=False)
     return {"ok": True}
 
-
-# ---------------------------------------------------------------------------
-# Static files: fonts (shared with the preview renderer) and the interface
-# ---------------------------------------------------------------------------
 
 app.mount("/fuentes", StaticFiles(directory=FONTS_DIR), name="fuentes")
 

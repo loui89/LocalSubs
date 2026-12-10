@@ -1,15 +1,15 @@
-# Rótulo: especificación del generador de subtítulos
+# LocalSubs: especificación del generador de subtítulos
 
 Versión del 9 de diciembre de 2026 · Autor: loui89
 
 ## Resumen
 
-Rótulo (nombre provisional) es una herramienta gratuita y de código abierto que genera subtítulos para videos, con estilos editables, sin salir de la computadora del usuario. Hace una sola cosa y la hace muy bien: video entra, video con subtítulos bonitos sale.
+LocalSubs es una herramienta gratuita y de código abierto que genera subtítulos para videos, con estilos editables, sin salir de la computadora del usuario. Hace una sola cosa y la hace muy bien: video entra, video con subtítulos bonitos sale.
 
 - **Para quién:** creadores de contenido y editores que hoy pagan CapCut Pro, Submagic o similares, empezando por quienes hablan español.
 - **Promesa:** local (el video nunca se sube a internet), gratis, sin cuentas, en español primero y con un modo de subtítulos cinemáticos de frase completa, además del clásico palabra por palabra.
 - **Plataforma inicial:** macOS con chip Apple. Linux y Windows quedan para después.
-- **Repo:** github.com/loui89/rotulo (provisional).
+- **Repo:** github.com/loui89/LocalSubs (provisional).
 
 ## Qué hace (versión 1)
 
@@ -38,7 +38,7 @@ Estos límites son a propósito. Cualquier propuesta que los cruce se rechaza o 
 
 El flujo completo ocurre en una sola pantalla, sin menús escondidos.
 
-1. **Abrir:** el usuario corre `rotulo` en la Terminal (o se lo pide a su agente de IA) y se abre el navegador en una dirección local.
+1. **Abrir:** el usuario corre `localsubs` en la Terminal (o se lo pide a su agente de IA) y se abre el navegador en una dirección local.
 2. **Arrastrar:** suelta su video en la zona central. Elige idioma (español por defecto) y calidad (Rápida, Equilibrada, Máxima).
 3. **Transcripción en vivo:** en el panel de transcripción aparecen las palabras una por una conforme Whisper las reconoce. Cuando una frase termina, la frase completa entra en la vista previa del video con un fundido suave, como en una película. En el timeline los bloques de subtítulos van naciendo de izquierda a derecha.
 4. **Editar:** clic en un bloque del timeline o en una línea de la lista para corregir el texto. Las manijas del bloque ajustan inicio y fin. Atajos: dividir frase, unir con la siguiente, deshacer. Cada frase muestra su número de caracteres y se marca en naranja si queda debajo del mínimo o en rojo si pasa del máximo.
@@ -56,15 +56,15 @@ Hay dos caminos y los dos terminan en la misma app.
 **Camino A: Terminal (oficial).** Una sola línea que el usuario copia del README:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/loui89/rotulo/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/loui89/LocalSubs/main/install.sh | bash
 ```
 
-El script revisa la Mac, instala lo que falte (uv para Python y FFmpeg con soporte de subtítulos), instala Rótulo y crea el comando `rotulo`. El modelo de Whisper se descarga la primera vez que se usa, con aviso de tamaño antes de bajarlo.
+El script revisa la Mac, instala lo que falte (uv para Python y FFmpeg con soporte de subtítulos), instala LocalSubs y crea el comando `localsubs`. El modelo de Whisper se descarga la primera vez que se usa, con aviso de tamaño antes de bajarlo.
 
 **Camino B: con un agente de IA.** Para quien no usa la Terminal. El repo incluye un archivo `AGENTS.md` con los pasos exactos de instalación y verificación. El usuario abre Claude Code, Codex o Cursor y pega:
 
 ```text
-Instala Rótulo desde github.com/loui89/rotulo siguiendo su AGENTS.md y ábrelo.
+Instala LocalSubs desde github.com/loui89/LocalSubs siguiendo su AGENTS.md y ábrelo.
 ```
 
 Requiere un agente con acceso a la Terminal. El chat web de un LLM no sirve para esto.
@@ -191,7 +191,7 @@ La interfaz sigue la referencia de editores móviles oscuros (`design/referencia
 La fase 1 crea solo lo marcado como fase 1; el resto se agrega en su fase.
 
 ```text
-rotulo/
+localsubs/
 ├── README.md                 # Qué es, demo, instalación (fase 1 básico)
 ├── AGENTS.md                 # Pasos de instalación para agentes de IA (fase 4)
 ├── DESIGN.md                 # Tokens, tipografía, movimiento (fase 3)
@@ -201,8 +201,8 @@ rotulo/
 ├── docs/
 │   └── SPEC.md               # Este documento (fase 1)
 ├── design/                   # Imágenes de referencia y mockups (fase 1)
-├── rotulo/                   # Motor en Python (fase 1)
-│   ├── cli.py                # Comando rotulo
+├── localsubs/                   # Motor en Python (fase 1)
+│   ├── cli.py                # Comando localsubs
 │   ├── audio.py              # Extracción de audio con FFmpeg
 │   ├── transcribe.py         # faster-whisper con tiempos por palabra
 │   ├── transcript.py         # Modelo de datos de transcript.json
@@ -236,7 +236,7 @@ Cada fase deja algo que ya funciona. Una fase solo empieza cuando la anterior cu
 
 ## Decisiones pendientes
 
-- [ ] Nombre final: confirmar que "Rótulo" esté libre en GitHub y como dominio, o elegir otro.
+- [x] Nombre final: LocalSubs.
 - [ ] Modelo de Whisper por defecto: probar small, medium y large-v3-turbo con 3 videos reales en la M1 Pro y elegir el mejor balance entre velocidad y precisión en español.
 - [ ] Valores por defecto de los límites de caracteres: confirmar 12 / 84 / 42 con videos reales.
 - [ ] Fuente por defecto del modo Cine: Inter u otra con licencia libre que se pueda incluir en el repo.

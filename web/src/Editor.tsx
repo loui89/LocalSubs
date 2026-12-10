@@ -24,8 +24,7 @@ import {
 
 const spring = { type: 'spring', stiffness: 400, damping: 30 } as const
 
-// Al elegir una frase, saltar un poco después de su inicio para verla ya sin
-// el fundido de entrada.
+// Seek just past the fade-in so the selected subtitle shows at full opacity.
 export function cueShowTime(cue: { start: number; end: number }) {
   return cue.start + Math.min(0.25, (cue.end - cue.start) / 2)
 }
@@ -55,7 +54,7 @@ export default function Editor({
   const editable = !!project?.transcribed && !live
   const duration = project?.video?.duration || 1
 
-  // Recién soltado en la pantalla de inicio: transcribe solo, con lo elegido ahí.
+  // A video dropped on the start screen transcribes with the options chosen there.
   const autoStarted = useRef(false)
   useEffect(() => {
     if (!project || autoStarted.current) return
@@ -65,7 +64,6 @@ export default function Editor({
     }
   }, [project, startChoice, ed])
 
-  // --- tiempo del video ---------------------------------------------------------
   useEffect(() => {
     if (!playing) return
     let raf = 0
@@ -92,7 +90,6 @@ export default function Editor({
     else v.pause()
   }, [])
 
-  // Durante la transcripción, la vista previa salta a cada frase nueva.
   const lastCueCount = useRef(0)
   useEffect(() => {
     if (!live) {
@@ -107,7 +104,6 @@ export default function Editor({
     lastCueCount.current = cues.length
   }, [cues, live, seek])
 
-  // --- el .ass de la vista previa (el mismo que se exporta) -----------------------
   useEffect(() => {
     if (!limits) return
     const id = window.setTimeout(() => {
@@ -116,7 +112,6 @@ export default function Editor({
     return () => window.clearTimeout(id)
   }, [projectId, style, limits, cues])
 
-  // --- onda de audio -----------------------------------------------------------------
   useEffect(() => {
     if (!ed.media.onda) return
     fetch(api.waveformUrl(projectId))
@@ -125,7 +120,6 @@ export default function Editor({
       .catch(() => {})
   }, [projectId, ed.media.onda])
 
-  // --- acciones ---------------------------------------------------------------------
   const selectedCue = cues.find((c) => c.id === selectedId) ?? null
   const cueAtTime = cues.find((c) => time >= c.start && time < c.end) ?? null
   const target = selectedCue ?? cueAtTime
@@ -150,7 +144,6 @@ export default function Editor({
     [ed, cues, seek],
   )
 
-  // --- atajos de teclado -------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
@@ -366,8 +359,6 @@ export default function Editor({
   )
 }
 
-// ---------------------------------------------------------------------------
-
 function Header(props: {
   name: string
   onBack: () => void
@@ -404,12 +395,12 @@ function Header(props: {
       </button>
       <div className="flex shrink-0 items-center gap-2.5">
         <Logo />
-        <span className="hidden text-[15px] font-bold sm:inline">Rótulo</span>
+        <span className="hidden text-[15px] font-bold sm:inline">LocalSubs</span>
       </div>
       <span className="h-5 w-px shrink-0 bg-white/10" />
-      <span title={props.name} className="min-w-0 flex-1 truncate text-texto-2">
+      <h1 title={props.name} className="min-w-0 flex-1 truncate text-texto-2">
         {props.name}
-      </span>
+      </h1>
       <div className="hidden shrink-0 items-center gap-2.5 rounded-full border border-borde bg-superficie px-3 py-[7px] md:flex">
         {live && <span className="pulse-dot size-2 rounded-full bg-acento" />}
         <span className="whitespace-nowrap tabular-nums">{status}</span>

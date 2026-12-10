@@ -1,4 +1,4 @@
-"""Comando `rotulo`: motor de generacion de subtitulos por linea de comandos."""
+"""Command line entry point: subtitles from a video, or the local interface."""
 
 from __future__ import annotations
 
@@ -6,11 +6,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from rotulo.burn import BurnError, burn_subtitles, probe_video_dimensions
-from rotulo.export.ass import write_ass
-from rotulo.export.srt import write_srt
-from rotulo.export.vtt import write_vtt
-from rotulo.segment import (
+from localsubs.burn import BurnError, burn_subtitles, probe_video_dimensions
+from localsubs.export.ass import write_ass
+from localsubs.export.srt import write_srt
+from localsubs.export.vtt import write_vtt
+from localsubs.segment import (
     CinePreset,
     SegmentStats,
     SocialPreset,
@@ -18,7 +18,7 @@ from rotulo.segment import (
     segment_cine,
     segment_social,
 )
-from rotulo.transcript import get_or_create_transcript
+from localsubs.transcript import get_or_create_transcript
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PRESET_PATHS = {
@@ -30,7 +30,7 @@ FONTS_DIR = PROJECT_ROOT / "fonts"
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="rotulo",
+        prog="localsubs",
         description=(
             "Genera subtitulos para un video, local y sin cuentas. "
             "Sin video (o con --ui) abre la interfaz en el navegador."
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.video is None or args.ui:
-        from rotulo.server.run import serve
+        from localsubs.server.run import serve
 
         video = args.video.resolve() if args.video is not None else None
         if video is not None and not video.exists():
@@ -129,8 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     if not cues:
         print("Aviso: no se detecto habla en el audio; no se genero ningun subtitulo.")
 
-    # El estilo Cine (por defecto) mantiene los nombres exactos de la fase 1;
-    # Social agrega un sufijo para no pisar los archivos de Cine en salida/.
+    # Social gets a suffix so it never overwrites the Cine files.
     suffix = "" if args.style == "cine" else f"_{args.style}"
     srt_path = output_dir / f"{video_path.stem}{suffix}.srt"
     vtt_path = output_dir / f"{video_path.stem}{suffix}.vtt"
