@@ -38,5 +38,7 @@ def serve(video: Path | None = None, port: int = DEFAULT_PORT, open_browser: boo
     if open_browser:
         threading.Thread(target=lambda: (time.sleep(1.2), webbrowser.open(url)), daemon=True).start()
 
-    uvicorn.run(app, host=HOST, port=port, log_level="warning")
+    # The live event stream (SSE) stays open while the page is open; without a
+    # timeout, Control + C would wait forever for the browser to let go.
+    uvicorn.run(app, host=HOST, port=port, log_level="warning", timeout_graceful_shutdown=1)
     return 0
