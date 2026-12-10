@@ -8,7 +8,7 @@ LocalSubs es una herramienta gratuita y de código abierto que genera subtítulo
 
 - **Para quién:** creadores de contenido y editores que hoy pagan CapCut Pro, Submagic o similares, empezando por quienes hablan español.
 - **Promesa:** local (el video nunca se sube a internet), gratis, sin cuentas, en español primero y con un modo de subtítulos cinemáticos de frase completa, además del clásico palabra por palabra.
-- **Plataforma inicial:** macOS con chip Apple. Linux y Windows quedan para después.
+- **Plataformas:** macOS con chip Apple y Windows 10 u 11 de 64 bits (Intel o AMD). Linux queda para después.
 - **Repo:** github.com/loui89/LocalSubs.
 
 ## Qué hace (versión 1)
@@ -59,7 +59,7 @@ Hay dos caminos y los dos terminan en la misma app.
 curl -fsSL https://raw.githubusercontent.com/loui89/LocalSubs/main/install.sh | bash
 ```
 
-El script revisa la Mac, instala lo que falte (uv para Python y FFmpeg con soporte de subtítulos), instala LocalSubs en `~/.localsubs` y crea el comando `localsubs`. No pide contraseña ni Homebrew: FFmpeg se baja como binario fijo con su huella verificada. Los resultados se guardan en `Escritorio/LocalSubs`. El modelo de Whisper se descarga la primera vez que se usa, con aviso de tamaño antes de bajarlo.
+En Windows, la línea equivalente corre `install.ps1` desde PowerShell y hace lo mismo sin pedir permisos de administrador. El script revisa la computadora, instala lo que falte (uv para Python y FFmpeg con soporte de subtítulos), instala LocalSubs en `~/.localsubs` y crea el comando `localsubs`. No pide contraseña ni Homebrew: FFmpeg se baja como binario fijo con su huella verificada. Los resultados se guardan en `Escritorio/LocalSubs`. El modelo de Whisper se descarga la primera vez que se usa, con aviso de tamaño antes de bajarlo.
 
 **Camino B: con un agente de IA.** Para quien no usa la Terminal. El repo incluye un archivo `AGENTS.md` con los pasos exactos de instalación y verificación. El usuario abre Claude Code, Codex o Cursor y pega:
 

@@ -1,14 +1,16 @@
 # Installing LocalSubs (for coding agents)
 
-LocalSubs makes subtitles for videos on the user's Mac, offline. These are the
+LocalSubs makes subtitles for videos on the user's Mac or Windows PC, offline. These are the
 steps to install it, check it, and open it for someone who does not use the
 Terminal. Talk to the user in their language and in plain words.
 
 ## Before you start
 
-- Only macOS on Apple silicon is supported. Check with
-  `sysctl -n hw.optional.arm64`: it must print `1`. If it does not, stop and
-  tell the user LocalSubs does not run on this computer yet.
+- Supported: macOS on Apple silicon, and 64-bit Windows 10 or 11 on an Intel
+  or AMD processor. On a Mac, `sysctl -n hw.optional.arm64` must print `1`.
+  On Windows, `$env:PROCESSOR_ARCHITECTURE` must print `AMD64`. Otherwise
+  stop and tell the user LocalSubs does not run on this computer yet.
+- The steps below are for macOS. On Windows, see "Windows" at the end.
 - Do not use `sudo` and do not install Homebrew or system packages. The
   installer needs neither.
 - Tell the user what will be installed and get their OK before running it:
@@ -72,3 +74,30 @@ rm -rf ~/.localsubs ~/.local/bin/localsubs
 Then delete the line ending in `# localsubs: PATH` from `~/.zshrc` if it is
 there. This keeps the user's videos in `~/Desktop/LocalSubs` and `uv`. Ask
 before removing either.
+
+## Windows
+
+Same rules: no administrator rights, nothing installed system-wide. Tell the
+user what goes where and get their OK first:
+
+- `uv` in `%USERPROFILE%\.local\bin`, if it is missing.
+- LocalSubs and its libraries in `%USERPROFILE%\.localsubs`.
+- FFmpeg with subtitle support in `%USERPROFILE%\.localsubs\bin` (a 120 MB
+  download), checked against its published SHA-256.
+- The `localsubs.cmd` command in `%USERPROFILE%\.local\bin`, added to the
+  user's PATH.
+- Exported videos go to the user's Desktop, in `LocalSubs` (following OneDrive
+  if it moved the Desktop).
+
+Install from PowerShell:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/loui89/LocalSubs/main/install.ps1 | iex"
+```
+
+Check with `& "$HOME\.local\bin\localsubs.cmd" --help`, and open it with
+`& "$HOME\.local\bin\localsubs.cmd"` running in the background. Uninstall:
+
+```powershell
+Remove-Item -Recurse -Force "$HOME\.localsubs", "$HOME\.local\bin\localsubs.cmd"
+```

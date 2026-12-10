@@ -12,8 +12,12 @@ contorno y sombra, y guardar los tuyos.
 
 ## Instalar
 
-Necesitas una Mac con chip Apple (M1, M2, M3 o más nuevo). Abre la app
-Terminal, pega esta línea y presiona Enter:
+Funciona en Mac con chip Apple (M1, M2, M3 o más nuevo) y en Windows 10 u 11
+de 64 bits.
+
+### En Mac
+
+Abre la app Terminal, pega esta línea y presiona Enter:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/loui89/LocalSubs/main/install.sh | bash
@@ -31,6 +35,21 @@ instalador:
 Al terminar, cierra la ventana de Terminal, abre una nueva y escribe
 `localsubs`. Para actualizar, vuelve a correr la misma línea.
 
+### En Windows
+
+Abre **PowerShell** (búscalo en el menú Inicio), pega esta línea y presiona
+Enter:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/loui89/LocalSubs/main/install.ps1 | iex"
+```
+
+No pide permisos de administrador. Hace lo mismo que en Mac: instala uv,
+baja LocalSubs a tu carpeta de usuario (`.localsubs`), descarga FFmpeg con
+soporte de subtítulos (unos 120 MB) y crea el comando `localsubs`. Al
+terminar, cierra PowerShell, abre uno nuevo y escribe `localsubs`. Todavía no
+funciona en computadoras con procesador ARM (como las Snapdragon).
+
 ### Instalar con un agente de IA
 
 Si prefieres no usar la Terminal, abre un agente que tenga acceso a ella
@@ -45,8 +64,16 @@ de un asistente no sirve, porque no puede usar tu Terminal.
 
 ### Desinstalar
 
+En Mac:
+
 ```bash
 rm -rf ~/.localsubs ~/.local/bin/localsubs
+```
+
+En Windows (en PowerShell):
+
+```powershell
+Remove-Item -Recurse -Force "$HOME\.localsubs", "$HOME\.local\bin\localsubs.cmd"
 ```
 
 Tus videos exportados se quedan en el Escritorio, en la carpeta `LocalSubs`.
