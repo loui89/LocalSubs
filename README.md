@@ -4,8 +4,9 @@ Generador local de subtítulos para video: entra un video, sale el video con
 subtítulos quemados y los archivos `.srt`, `.vtt` y `.ass`. Todo corre en tu
 Mac, sin subir nada a internet y sin crear cuentas.
 
-Estado actual: **Fase 1 — motor por línea de comandos** (sin interfaz todavía).
-Estilo disponible: **Cine** (frases completas, como en una película).
+Estado actual: **Fase 2 — estilos y presets** (sin interfaz todavía).
+Estilos disponibles: **Cine** (frases completas, como en una película) y
+**Social** (1 a 3 palabras, con la palabra que suena resaltada en color).
 
 La especificación completa del proyecto está en [`docs/SPEC.md`](docs/SPEC.md).
 
@@ -58,20 +59,25 @@ modelo:
 
 | Opción | Qué hace | Por defecto |
 | --- | --- | --- |
+| `--style` | `cine` o `social` | `cine` |
 | `--lang` | Idioma del audio | `es` |
 | `--model` | Modelo de Whisper | `small` |
-| `--min-chars` | Mínimo de caracteres por subtítulo | el del preset (12) |
-| `--max-chars` | Máximo de caracteres por subtítulo | el del preset (84) |
-| `--line-chars` | Máximo de caracteres por línea | el del preset (42) |
+| `--min-chars` | Mínimo de caracteres por subtítulo | el del preset |
+| `--max-chars` | Máximo de caracteres por subtítulo | el del preset |
+| `--line-chars` | Máximo de caracteres por línea | el del preset |
 | `--burn` | También genera el MP4 con subtítulos quemados | apagado |
 | `--retranscribe` | Fuerza una nueva transcripción aunque ya exista `transcript.json` | apagado |
 
-Si `--max-chars` termina pasando de 2 × `--line-chars`, Rótulo lo ajusta
+Si `--max-chars` termina pasando de líneas × `--line-chars`, Rótulo lo ajusta
 automáticamente y avisa en la Terminal.
+
+Cambiar de estilo nunca vuelve a transcribir: Rótulo reutiliza el mismo
+`transcript.json` y solo rehace la segmentación y los archivos de subtítulos.
 
 ### Qué genera
 
-Para `mivideo.mp4`, todo queda en `salida/mivideo/`:
+Para `mivideo.mp4` con el estilo Cine (por defecto), todo queda en
+`salida/mivideo/`:
 
 ```text
 salida/mivideo/
@@ -81,6 +87,10 @@ salida/mivideo/
 ├── mivideo.ass
 └── mivideo_subtitulado.mp4   # solo si usaste --burn
 ```
+
+Con `--style social`, los archivos llevan el sufijo `_social`
+(`mivideo_social.srt`, etc.) para no pisar los de Cine, así puedes generar y
+comparar ambos estilos del mismo video.
 
 `transcript.json` es la fuente de verdad: si ya existe, Rótulo lo reutiliza
 en la siguiente corrida en lugar de volver a transcribir (usa
@@ -93,11 +103,9 @@ modifican; `salida/` no se sube a git.
 uv run pytest
 ```
 
-## Próximos pasos (fase 2 en adelante)
+## Próximos pasos
 
-- Estilo Social (1 a 3 palabras, con resaltado).
-- Presets propios además de Cine.
-- Motor MLX para transcribir más rápido en Apple Silicon.
+- Evaluar el motor MLX para transcribir más rápido en Apple Silicon.
 - Interfaz local con vista previa (fase 3).
 
 ## Licencia
