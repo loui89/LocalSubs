@@ -76,6 +76,19 @@ _EVENTS_FORMAT = (
 )
 
 
+def build_ass(
+    cues: list[Cue],
+    preset: CinePreset | SocialPreset,
+    video_width: int,
+    video_height: int,
+) -> str:
+    """The .ass text. The interface's preview renders this exact text with
+    libass in the browser, so preview and exported video match."""
+    if isinstance(preset, SocialPreset):
+        return _build_social_ass(cues, preset, video_width, video_height)
+    return _build_cine_ass(cues, preset, video_width, video_height)
+
+
 def write_ass(
     cues: list[Cue],
     preset: CinePreset | SocialPreset,
@@ -83,11 +96,7 @@ def write_ass(
     video_width: int,
     video_height: int,
 ) -> None:
-    if isinstance(preset, SocialPreset):
-        content = _build_social_ass(cues, preset, video_width, video_height)
-    else:
-        content = _build_cine_ass(cues, preset, video_width, video_height)
-
+    content = build_ass(cues, preset, video_width, video_height)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(content, encoding="utf-8")
 
@@ -100,19 +109,23 @@ def _build_cine_ass(
     margin_v = round(preset.safe_margin_pct / 100 * video_height)
     alignment = _ALIGNMENT_BY_POSITION.get(preset.position, 2)
     primary_color = _hex_to_ass_color(preset.color, alpha=0)
-    back_color = _hex_to_ass_color("#000000", alpha=0x64)  # sombra suave semitransparente
+    # Sombra suave: desplazada y semitransparente, proporcional al alto del
+    # video. Sin \\blur: libass no lo escala con la resolucion, asi que en un
+    # 1080p (o en la vista previa) dejaba el texto borroso.
+    back_color = _hex_to_ass_color("#000000", alpha=0x60)
+    shadow = max(1, round(video_height * 0.0018))
 
     style = (
         f"Style: {preset.name},{fontname},{fontsize},{primary_color},"
         f"&H000000FF&,&H00000000&,{back_color},{bold},0,0,0,100,100,0,0,"
-        f"1,0,2,{alignment},10,10,{margin_v},1"
+        f"1,0,{shadow},{alignment},10,10,{margin_v},1"
     )
 
     fade = round(preset.fade_ms)
     lines = [_script_info(preset, video_width, video_height), "[V4+ Styles]", _STYLE_FORMAT, style, "", "[Events]", _EVENTS_FORMAT]
     for cue in cues:
         text = "\\N".join(_escape_ass_text(line) for line in cue.lines)
-        override = f"{{\\blur3\\fad({fade},{fade})}}"
+        override = f"{{\\fad({fade},{fade})}}"
         lines.append(
             f"Dialogue: 0,{_format_time(cue.start)},{_format_time(cue.end)},"
             f"{preset.name},,0,0,0,,{override}{text}"
@@ -155,8 +168,15 @@ def _social_events(cue: Cue, preset: SocialPreset, highlight_color: str, pop_ms:
     pop_tag = f"\\fscx60\\fscy60\\t(0,{pop_ms},\\fscx105\\fscy105)\\t({pop_ms},{pop_ms + 80},\\fscx100\\fscy100)"
 
     for i, active_word in enumerate(cue.words):
-        seg_start = max(active_word.start, cue.start)
+        # Clamp to the cue: after a manual timing edit a word can fall
+        # partly outside its cue.
+        seg_start = min(max(active_word.start, cue.start), cue.end)
         seg_end = cue.words[i + 1].start if i + 1 < n else cue.end
+        seg_end = min(max(seg_end, seg_start), cue.end)
+        if i == 0:
+            seg_start = cue.start
+        if seg_end - seg_start < 0.01:
+            continue
 
         tokens = []
         for j, w in enumerate(cue.words):

@@ -131,7 +131,7 @@ def apply_overrides(
     limit = new_preset.max_lines * new_preset.line_chars
     if new_preset.max_chars > limit:
         warnings.append(
-            f"El maximo por subtitulo ({new_preset.max_chars}) supera "
+            f"El máximo por subtítulo ({new_preset.max_chars}) supera "
             f"{new_preset.max_lines} x {new_preset.line_chars} = {limit} "
             f"caracteres; se ajusta a {limit}."
         )
