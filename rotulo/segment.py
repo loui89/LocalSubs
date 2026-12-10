@@ -88,6 +88,7 @@ class SocialPreset:
     min_chars: int
     max_chars: int
     max_duration: float
+    max_gap_s: float
     close_gap_ms: float
     pop_ms: float
     font: str
@@ -231,6 +232,9 @@ def _group_words_social(
         group = [words[i]]
         i += 1
         while i < n and len(group) < 3:
+            gap = words[i].start - group[-1].end
+            if gap >= preset.max_gap_s:
+                break  # una pausa larga siempre corta, aunque quepan mas palabras
             tentative_len = len(_join_words([w.text for w in group] + [words[i].text]))
             if tentative_len > preset.max_chars:
                 break

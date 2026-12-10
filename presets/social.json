@@ -5,6 +5,7 @@
   "min_chars": 3,
   "max_chars": 18,
   "max_duration": 4.0,
+  "max_gap_s": 0.5,
   "close_gap_ms": 250,
   "pop_ms": 120,
   "font": "Inter",
