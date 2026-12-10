@@ -13,9 +13,11 @@ Terminal. Talk to the user in their language and in plain words.
   installer needs neither.
 - Tell the user what will be installed and get their OK before running it:
   - `uv` (Python manager) in `~/.local/bin`, if it is missing.
-  - LocalSubs and its own Python in `~/.localsubs` (about 220 MB).
-  - FFmpeg with subtitle support in `~/.localsubs/bin` (about 60 MB), only if
-    the Mac does not already have one with libass.
+  - LocalSubs and its libraries in `~/.localsubs` (about 220 MB), plus
+    Python 3.11 kept by uv in `~/.local/share/uv` (about 75 MB).
+  - FFmpeg with subtitle support in `~/.localsubs/bin` (a 60 MB download,
+    about 130 MB on disk), only if the Mac does not already have one with
+    libass.
   - The `localsubs` command in `~/.local/bin`, plus one PATH line in
     `~/.zshrc` if that folder is not on PATH yet.
   - Exported videos and subtitles go to `~/Desktop/LocalSubs`.
