@@ -10,11 +10,21 @@ from rotulo.burn import BurnError, burn_subtitles, probe_video_dimensions
 from rotulo.export.ass import write_ass
 from rotulo.export.srt import write_srt
 from rotulo.export.vtt import write_vtt
-from rotulo.segment import CinePreset, SegmentStats, apply_overrides, segment_cine
+from rotulo.segment import (
+    CinePreset,
+    SegmentStats,
+    SocialPreset,
+    apply_overrides,
+    segment_cine,
+    segment_social,
+)
 from rotulo.transcript import get_or_create_transcript
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-PRESET_PATH = PROJECT_ROOT / "presets" / "cine.json"
+PRESET_PATHS = {
+    "cine": PROJECT_ROOT / "presets" / "cine.json",
+    "social": PROJECT_ROOT / "presets" / "social.json",
+}
 FONTS_DIR = PROJECT_ROOT / "fonts"
 
 
@@ -24,6 +34,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         description="Genera subtitulos para un video (estilo Cine, local y sin cuentas).",
     )
     parser.add_argument("video", type=Path, help="Ruta al video de entrada (MP4, MOV).")
+    parser.add_argument(
+        "--style",
+        choices=["cine", "social"],
+        default="cine",
+        help="Estilo de subtitulo: Cine (frases completas) o Social (1 a 3 palabras resaltadas). Por defecto: cine.",
+    )
     parser.add_argument("--lang", default="es", help="Idioma del audio (por defecto: es).")
     parser.add_argument(
         "--model", default="small", help="Modelo de Whisper a usar (por defecto: small)."
@@ -62,7 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     output_dir = PROJECT_ROOT / "salida" / video_path.stem
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    preset = CinePreset.load(PRESET_PATH)
+    if args.style == "social":
+        preset: CinePreset | SocialPreset = SocialPreset.load(PRESET_PATHS["social"])
+    else:
+        preset = CinePreset.load(PRESET_PATHS["cine"])
     preset, warnings = apply_overrides(
         preset,
         min_chars=args.min_chars,
@@ -72,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     for warning in warnings:
         print(f"Aviso: {warning}")
 
-    print(f"Procesando '{video_path.name}'...")
+    print(f"Procesando '{video_path.name}' (estilo {preset.name})...")
     transcript = get_or_create_transcript(
         video_path,
         output_dir,
@@ -81,13 +100,19 @@ def main(argv: list[str] | None = None) -> int:
         retranscribe=args.retranscribe,
     )
 
-    cues, stats = segment_cine(transcript, preset)
+    if args.style == "social":
+        cues, stats = segment_social(transcript, preset)
+    else:
+        cues, stats = segment_cine(transcript, preset)
     if not cues:
         print("Aviso: no se detecto habla en el audio; no se genero ningun subtitulo.")
 
-    srt_path = output_dir / f"{video_path.stem}.srt"
-    vtt_path = output_dir / f"{video_path.stem}.vtt"
-    ass_path = output_dir / f"{video_path.stem}.ass"
+    # El estilo Cine (por defecto) mantiene los nombres exactos de la fase 1;
+    # Social agrega un sufijo para no pisar los archivos de Cine en salida/.
+    suffix = "" if args.style == "cine" else f"_{args.style}"
+    srt_path = output_dir / f"{video_path.stem}{suffix}.srt"
+    vtt_path = output_dir / f"{video_path.stem}{suffix}.vtt"
+    ass_path = output_dir / f"{video_path.stem}{suffix}.ass"
 
     write_srt(cues, srt_path)
     write_vtt(cues, vtt_path)
@@ -101,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
 
     mp4_path = None
     if args.burn:
-        mp4_path = output_dir / f"{video_path.stem}_subtitulado.mp4"
+        mp4_path = output_dir / f"{video_path.stem}{suffix}_subtitulado.mp4"
         print("Quemando los subtitulos sobre el video (esto puede tardar unos minutos)...")
         try:
             burn_subtitles(video_path, ass_path, mp4_path, FONTS_DIR)
