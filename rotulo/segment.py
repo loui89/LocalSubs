@@ -144,6 +144,7 @@ def segment_cine(transcript: Transcript, preset: CinePreset) -> tuple[list[Cue],
         sized_groups.extend(pieces)
 
     merged_groups = _merge_short_cues(sized_groups, preset, stats)
+    merged_groups = _fix_sticky_cue_ends(merged_groups, preset)
 
     timed = _compute_timing(merged_groups, preset)
     _close_small_gaps(timed, preset)
@@ -307,6 +308,25 @@ def _merge_short_cues(
             stats.merged += 1
             # stay at i: re-check the merged cue in case it is still short
 
+    return groups
+
+
+def _fix_sticky_cue_ends(
+    groups: list[list[WordInfo]], preset: CinePreset
+) -> list[list[WordInfo]]:
+    """Move a trailing sticky word to the next cue when a forced split
+    (by max_chars, max_duration or line overflow) leaves it stranded at the
+    end of a subtitle. The very last cue is left untouched: ending there is
+    simply how the sentence ends, not a line-break artifact.
+    """
+    groups = [list(g) for g in groups]
+    for i in range(len(groups) - 1):
+        while len(groups[i]) > 1 and _is_sticky(groups[i][-1].text):
+            candidate_next = [groups[i][-1]] + groups[i + 1]
+            if not _can_merge_into_one(candidate_next, preset):
+                break  # no se puede mover sin romper limites; se acepta tal cual
+            groups[i].pop()
+            groups[i + 1] = candidate_next
     return groups
 
 

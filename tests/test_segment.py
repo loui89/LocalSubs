@@ -148,6 +148,28 @@ def test_articulos_nunca_quedan_solos_al_final_de_linea():
             assert last_word not in {"a", "la", "el", "de", "y", "que", "en"}
 
 
+def test_articulo_no_queda_solo_al_final_de_un_subtitulo_forzado():
+    # Un corte forzado por max_chars no debe dejar una preposicion colgando
+    # al final de un subtitulo, aunque el corte caiga justo ahi.
+    preset = replace(DEFAULT_PRESET, max_chars=17, min_chars=1)
+    words = words_from_spec(
+        [
+            ("porque", 0.3, 0.0),
+            ("despues", 0.3, 0.05),
+            ("de", 0.1, 0.05),
+            ("estar", 0.3, 0.05),
+            ("viendo", 0.3, 0.05),
+        ]
+    )
+    cues, _ = segment_cine(transcript_from_words(words), preset)
+
+    assert len(cues) == 2
+    last_word_cue1 = cues[0].text.split()[-1].lower()
+    assert last_word_cue1 not in {"de", "a", "la", "el", "y", "que"}
+    joined = " ".join(w.text for cue in cues for w in cue.words)
+    assert joined == "porque despues de estar viendo"
+
+
 def test_pausa_larga_no_se_une():
     preset = replace(DEFAULT_PRESET, merge_gap_s=1.0, min_chars=50)
     # Pausa de 2s, mayor que merge_gap_s: nunca deben unirse aunque ambas
