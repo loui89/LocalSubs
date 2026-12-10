@@ -31,9 +31,22 @@ FONTS_DIR = PROJECT_ROOT / "fonts"
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rotulo",
-        description="Genera subtitulos para un video (estilo Cine, local y sin cuentas).",
+        description=(
+            "Genera subtitulos para un video, local y sin cuentas. "
+            "Sin video (o con --ui) abre la interfaz en el navegador."
+        ),
     )
-    parser.add_argument("video", type=Path, help="Ruta al video de entrada (MP4, MOV).")
+    parser.add_argument(
+        "video", type=Path, nargs="?", default=None, help="Ruta al video de entrada (MP4, MOV)."
+    )
+    parser.add_argument(
+        "--ui",
+        action="store_true",
+        help="Abre la interfaz en el navegador (con el video, si lo indicas).",
+    )
+    parser.add_argument(
+        "--puerto", type=int, default=8760, help="Puerto local de la interfaz (por defecto: 8760)."
+    )
     parser.add_argument(
         "--style",
         choices=["cine", "social"],
@@ -69,6 +82,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
+
+    if args.video is None or args.ui:
+        from rotulo.server.run import serve
+
+        video = args.video.resolve() if args.video is not None else None
+        if video is not None and not video.exists():
+            print(f"Error: no se encontro el video '{video}'.", file=sys.stderr)
+            return 1
+        return serve(video, port=args.puerto)
 
     video_path = args.video.resolve()
     if not video_path.exists():
