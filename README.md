@@ -4,7 +4,8 @@ Generador local de subtítulos para video: entra un video, sale el video con
 subtítulos quemados y los archivos `.srt`, `.vtt` y `.ass`. Todo corre en tu
 Mac, sin subir nada a internet y sin crear cuentas.
 
-Estado actual: **Fase 2 — estilos y presets** (sin interfaz todavía).
+Estado actual: **Fase 3: interfaz local**. Se usa desde el navegador o
+por línea de comandos.
 Estilos disponibles: **Cine** (frases completas, como en una película) y
 **Social** (1 a 3 palabras, con la palabra que suena resaltada en color).
 
@@ -36,7 +37,47 @@ uv sync
 Esto crea un entorno virtual en `.venv/` y descarga las dependencias de
 Python (no instala nada fuera de esta carpeta).
 
-## Uso
+## Uso con la interfaz
+
+```bash
+uv run rotulo
+```
+
+Se abre el navegador en una dirección local (`http://127.0.0.1:8760`). Ahí:
+
+1. Elige idioma y calidad (Rápida, Equilibrada o Máxima) y arrastra tu video.
+2. Mira la transcripción en vivo: las palabras aparecen una por una y cada
+   frase entra en la vista previa al terminar.
+3. Edita: clic en una frase para ir a ella, otro clic (o doble clic) para
+   corregir el texto. En el timeline arrastra un bloque para moverlo o sus
+   orillas para cambiar inicio y fin.
+4. Cambia entre Cine y Social o ajusta los límites de caracteres: se rehacen
+   los subtítulos al instante, sin volver a transcribir.
+5. Exporta: sale el MP4 con subtítulos y los `.srt`, `.vtt` y `.ass` en
+   `salida/<nombre del video>/`.
+
+La vista previa dibuja exactamente el mismo `.ass` que se quema en el MP4, con
+el mismo motor (libass) y las mismas fuentes, así que lo que ves es lo que sale.
+
+Para abrir un video directo en la interfaz (sin copiarlo): `uv run rotulo mivideo.mp4 --ui`.
+Para cerrar Rótulo, vuelve a la Terminal y presiona Control + C.
+
+Los cambios se guardan solos. Las correcciones de texto también se guardan en
+`transcript.json` (la versión original de Whisper queda en
+`transcript.original.json`), así sobreviven a un cambio de estilo.
+
+### Atajos
+
+| Tecla | Acción |
+| --- | --- |
+| Barra espaciadora | Reproducir o pausar |
+| D | Dividir la frase en el cursor de reproducción (o a la mitad) |
+| U | Unir la frase con la siguiente |
+| ⌘Z / ⇧⌘Z | Deshacer / rehacer |
+| ↑ / ↓ | Frase anterior / siguiente |
+| Enter | Corregir el texto de la frase elegida |
+
+## Uso por línea de comandos
 
 ```bash
 uv run rotulo mivideo.mp4 --lang es --model small --burn
@@ -103,10 +144,25 @@ modifican; `salida/` no se sube a git.
 uv run pytest
 ```
 
+## Modificar la interfaz
+
+El código de la interfaz está en `web/` (React + Vite + Tailwind + Motion) y
+sus reglas de diseño en [`DESIGN.md`](DESIGN.md). Necesita Node.js solo para
+compilarla:
+
+```bash
+cd web
+npm install
+npm run build
+```
+
+La compilación queda en `rotulo/server/static/`, que es lo que sirve
+`uv run rotulo`.
+
 ## Próximos pasos
 
 - Evaluar el motor MLX para transcribir más rápido en Apple Silicon.
-- Interfaz local con vista previa (fase 3).
+- Publicar en GitHub con instalador de una línea (fase 4).
 
 ## Licencia
 
