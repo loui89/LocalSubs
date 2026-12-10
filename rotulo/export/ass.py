@@ -1,21 +1,27 @@
 """ASS (Advanced SubStation Alpha) subtitle exporter.
 
 Produces the file that FFmpeg + libass burn onto the video (rotulo/burn.py).
-Uses the Inter font bundled in fonts/, centered at the bottom, with a soft
-shadow and a 150ms fade in/out, as described in docs/SPEC.md.
+
+- Estilo Cine: fuente Inter, centro inferior, sombra suave y fundido.
+- Estilo Social: fuente Inter en negrita, contorno marcado, rebote de
+  entrada y resaltado de la palabra que suena (un evento ASS por palabra,
+  sin usar karaoke nativo: asi solo la palabra activa cambia de color y las
+  demas vuelven al color base, en vez de acumularse como en karaoke clasico).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from rotulo.segment import Cue, CinePreset
+from rotulo.segment import Cue, CinePreset, SocialPreset
 
-# Legacy family names baked into the static TTFs in fonts/. libass matches
-# fonts by this name when given `fontsdir`, so it must be exact.
-_FONT_NAME_BY_WEIGHT = {
-    400: "Inter",
-    500: "Inter Medium",
+# Nombres de familia (y si hace falta el flag Bold) que libass debe pedir,
+# segun el peso del preset. Deben coincidir con los nombres internos de los
+# TTF estaticos en fonts/ (ver tabla de name-records de cada archivo).
+_FONT_BY_WEIGHT = {
+    400: ("Inter", 0),
+    500: ("Inter Medium", 0),
+    700: ("Inter", -1),  # Inter-Bold.ttf esta registrado como "Inter" + Bold
 }
 
 _ALIGNMENT_BY_POSITION = {
@@ -39,25 +45,16 @@ def _hex_to_ass_color(hex_color: str, alpha: int = 0) -> str:
     return f"&H{alpha:02X}{b.upper()}{g.upper()}{r.upper()}&"
 
 
-def _resolve_fontname(preset: CinePreset) -> str:
-    return _FONT_NAME_BY_WEIGHT.get(preset.font_weight, "Inter")
+def _resolve_font(font_weight: int) -> tuple[str, int]:
+    return _FONT_BY_WEIGHT.get(font_weight, ("Inter", 0))
 
 
-def write_ass(
-    cues: list[Cue],
-    preset: CinePreset,
-    output_path: Path,
-    video_width: int,
-    video_height: int,
-) -> None:
-    fontname = _resolve_fontname(preset)
-    fontsize = round(preset.font_size_pct / 100 * video_height)
-    margin_v = round(preset.safe_margin_pct / 100 * video_height)
-    alignment = _ALIGNMENT_BY_POSITION.get(preset.position, 2)
-    primary_color = _hex_to_ass_color(preset.color, alpha=0)
-    back_color = _hex_to_ass_color("#000000", alpha=0x64)  # sombra suave semitransparente
+def _escape_ass_text(text: str) -> str:
+    return text.replace("{", "\\{").replace("}", "\\}")
 
-    header = f"""[Script Info]
+
+def _script_info(preset, video_width: int, video_height: int) -> str:
+    return f"""[Script Info]
 Title: Rotulo - {preset.name}
 ScriptType: v4.00+
 WrapStyle: 0
@@ -65,16 +62,54 @@ ScaledBorderAndShadow: yes
 YCbCr Matrix: None
 PlayResX: {video_width}
 PlayResY: {video_height}
+"""
 
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: {preset.name},{fontname},{fontsize},{primary_color},&H000000FF&,&H00000000&,{back_color},0,0,0,0,100,100,0,0,1,0,2,{alignment},10,10,{margin_v},1
 
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"""
+_STYLE_FORMAT = (
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+    "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+    "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+    "Alignment, MarginL, MarginR, MarginV, Encoding"
+)
+_EVENTS_FORMAT = (
+    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
+)
+
+
+def write_ass(
+    cues: list[Cue],
+    preset: CinePreset | SocialPreset,
+    output_path: Path,
+    video_width: int,
+    video_height: int,
+) -> None:
+    if isinstance(preset, SocialPreset):
+        content = _build_social_ass(cues, preset, video_width, video_height)
+    else:
+        content = _build_cine_ass(cues, preset, video_width, video_height)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(content, encoding="utf-8")
+
+
+def _build_cine_ass(
+    cues: list[Cue], preset: CinePreset, video_width: int, video_height: int
+) -> str:
+    fontname, bold = _resolve_font(preset.font_weight)
+    fontsize = round(preset.font_size_pct / 100 * video_height)
+    margin_v = round(preset.safe_margin_pct / 100 * video_height)
+    alignment = _ALIGNMENT_BY_POSITION.get(preset.position, 2)
+    primary_color = _hex_to_ass_color(preset.color, alpha=0)
+    back_color = _hex_to_ass_color("#000000", alpha=0x64)  # sombra suave semitransparente
+
+    style = (
+        f"Style: {preset.name},{fontname},{fontsize},{primary_color},"
+        f"&H000000FF&,&H00000000&,{back_color},{bold},0,0,0,100,100,0,0,"
+        f"1,0,2,{alignment},10,10,{margin_v},1"
+    )
 
     fade = round(preset.fade_ms)
-    lines = [header]
+    lines = [_script_info(preset, video_width, video_height), "[V4+ Styles]", _STYLE_FORMAT, style, "", "[Events]", _EVENTS_FORMAT]
     for cue in cues:
         text = "\\N".join(_escape_ass_text(line) for line in cue.lines)
         override = f"{{\\blur3\\fad({fade},{fade})}}"
@@ -82,10 +117,58 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
             f"Dialogue: 0,{_format_time(cue.start)},{_format_time(cue.end)},"
             f"{preset.name},,0,0,0,,{override}{text}"
         )
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return "\n".join(lines) + "\n"
 
 
-def _escape_ass_text(text: str) -> str:
-    return text.replace("{", "\\{").replace("}", "\\}")
+def _build_social_ass(
+    cues: list[Cue], preset: SocialPreset, video_width: int, video_height: int
+) -> str:
+    fontname, bold = _resolve_font(preset.font_weight)
+    fontsize = round(preset.font_size_pct / 100 * video_height)
+    margin_v = round(preset.safe_margin_pct / 100 * video_height)
+    outline = round(preset.outline_pct / 100 * video_height)
+    alignment = _ALIGNMENT_BY_POSITION.get(preset.position, 5)
+    primary_color = _hex_to_ass_color(preset.color, alpha=0)
+    highlight_color = _hex_to_ass_color(preset.highlight_color, alpha=0)
+    outline_color = _hex_to_ass_color("#000000", alpha=0)
+
+    style = (
+        f"Style: {preset.name},{fontname},{fontsize},{primary_color},"
+        f"&H000000FF&,{outline_color},&H00000000&,{bold},0,0,0,100,100,0,0,"
+        f"1,{outline},0,{alignment},10,10,{margin_v},1"
+    )
+
+    lines = [_script_info(preset, video_width, video_height), "[V4+ Styles]", _STYLE_FORMAT, style, "", "[Events]", _EVENTS_FORMAT]
+    pop = round(preset.pop_ms)
+    for cue in cues:
+        lines.extend(_social_events(cue, preset, highlight_color, pop))
+    return "\n".join(lines) + "\n"
+
+
+def _social_events(cue: Cue, preset: SocialPreset, highlight_color: str, pop_ms: int) -> list[str]:
+    """One ASS event per word, so only the currently spoken word is
+    highlighted while the others stay in the base colour (not cumulative
+    like classic ASS karaoke).
+    """
+    events: list[str] = []
+    n = len(cue.words)
+    pop_tag = f"\\fscx60\\fscy60\\t(0,{pop_ms},\\fscx105\\fscy105)\\t({pop_ms},{pop_ms + 80},\\fscx100\\fscy100)"
+
+    for i, active_word in enumerate(cue.words):
+        seg_start = max(active_word.start, cue.start)
+        seg_end = cue.words[i + 1].start if i + 1 < n else cue.end
+
+        tokens = []
+        for j, w in enumerate(cue.words):
+            token = _escape_ass_text(w.text)
+            if j == i:
+                token = f"{{\\c{highlight_color}}}{token}{{\\c}}"
+            tokens.append(token)
+        text = " ".join(tokens)
+
+        override = f"{{{pop_tag}}}" if i == 0 else ""
+        events.append(
+            f"Dialogue: 0,{_format_time(seg_start)},{_format_time(seg_end)},"
+            f"{preset.name},,0,0,0,,{override}{text}"
+        )
+    return events

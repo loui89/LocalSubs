@@ -80,12 +80,40 @@ class CinePreset:
         return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
 
 
+@dataclass
+class SocialPreset:
+    name: str
+    max_lines: int
+    line_chars: int
+    min_chars: int
+    max_chars: int
+    max_duration: float
+    close_gap_ms: float
+    pop_ms: float
+    font: str
+    font_weight: int
+    font_size_pct: float
+    color: str
+    highlight_color: str
+    outline_pct: float
+    position: str
+    safe_margin_pct: float
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "SocialPreset":
+        return cls(**data)
+
+    @classmethod
+    def load(cls, path: Path) -> "SocialPreset":
+        return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+
 def apply_overrides(
-    preset: CinePreset,
+    preset: CinePreset | SocialPreset,
     min_chars: int | None = None,
     max_chars: int | None = None,
     line_chars: int | None = None,
-) -> tuple[CinePreset, list[str]]:
+) -> tuple[CinePreset | SocialPreset, list[str]]:
     """Apply CLI overrides, enforcing max_chars <= max_lines * line_chars.
 
     Returns the adjusted preset and a list of Spanish warning messages.
@@ -167,6 +195,60 @@ def segment_cine(transcript: Transcript, preset: CinePreset) -> tuple[list[Cue],
 
     stats.total = len(cues)
     return cues, stats
+
+
+def segment_social(
+    transcript: Transcript, preset: SocialPreset
+) -> tuple[list[Cue], SegmentStats]:
+    """Turn a transcript's words into Social style cues: 1 to 3 words per
+    subtitle, no sentence/pause logic, duration matches the words' own
+    timing (docs/SPEC.md, "Estilos de subtitulos", fila Social).
+    """
+    words = [w for seg in transcript.segments for w in seg.words]
+    if not words:
+        return [], SegmentStats()
+
+    stats = SegmentStats()
+    groups = _group_words_social(words, preset)
+    timed = _compute_timing_social(groups, preset)
+    _close_small_gaps(timed, preset)
+
+    cues: list[Cue] = []
+    for group, (start, end) in zip(groups, timed):
+        text = _join_words([w.text for w in group])
+        cues.append(Cue(words=group, text=text, lines=[text], start=start, end=end))
+
+    stats.total = len(cues)
+    return cues, stats
+
+
+def _group_words_social(
+    words: list[WordInfo], preset: SocialPreset
+) -> list[list[WordInfo]]:
+    groups: list[list[WordInfo]] = []
+    i, n = 0, len(words)
+    while i < n:
+        group = [words[i]]
+        i += 1
+        while i < n and len(group) < 3:
+            tentative_len = len(_join_words([w.text for w in group] + [words[i].text]))
+            if tentative_len > preset.max_chars:
+                break
+            group.append(words[i])
+            i += 1
+        groups.append(group)
+    return groups
+
+
+def _compute_timing_social(
+    groups: list[list[WordInfo]], preset: SocialPreset
+) -> list[list[float]]:
+    timed: list[list[float]] = []
+    for words in groups:
+        start = words[0].start
+        end = min(words[-1].end, start + preset.max_duration)
+        timed.append([start, end])
+    return timed
 
 
 # ---------------------------------------------------------------------------

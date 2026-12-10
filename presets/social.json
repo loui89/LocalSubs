@@ -1,0 +1,18 @@
+{
+  "name": "Social",
+  "max_lines": 1,
+  "line_chars": 18,
+  "min_chars": 3,
+  "max_chars": 18,
+  "max_duration": 4.0,
+  "close_gap_ms": 250,
+  "pop_ms": 120,
+  "font": "Inter",
+  "font_weight": 700,
+  "font_size_pct": 7.5,
+  "color": "#FFFFFF",
+  "highlight_color": "#FFD60A",
+  "outline_pct": 1.0,
+  "position": "middle-center",
+  "safe_margin_pct": 8
+}
