@@ -126,5 +126,6 @@ echo
 echo "    localsubs"
 echo
 echo "Tus videos con subtítulos se guardan en Escritorio/LocalSubs."
-echo "La primera vez que transcribas se descarga el modelo de Whisper (unos 490 MB)."
+echo "La primera vez que transcribas se descarga el modelo de Whisper: de 145 MB a 1.6 GB"
+echo "según la calidad que elijas. LocalSubs te dice el peso antes de bajarlo."
 echo "Para actualizar, vuelve a correr la misma línea con la que instalaste."

@@ -4,43 +4,54 @@ Generador local de subtítulos para video: entra un video, sale el video con
 subtítulos quemados y los archivos `.srt`, `.vtt` y `.ass`. Todo corre en tu
 Mac, sin subir nada a internet y sin crear cuentas.
 
-Estado actual: **Fase 3: interfaz local**. Se usa desde el navegador o
-por línea de comandos.
 Estilos disponibles: **Cine** (frases completas, como en una película) y
 **Social** (1 a 3 palabras, con la palabra que suena resaltada en color).
 
-La especificación completa del proyecto está en [`docs/SPEC.md`](docs/SPEC.md).
+## Instalar
 
-## Requisitos
-
-- macOS con chip Apple (M1/M2/M3...).
-- [uv](https://docs.astral.sh/uv/) para manejar Python (no usa el Python del
-  sistema ni pip global).
-- FFmpeg con soporte de libass (para quemar subtítulos). Verificalo con:
-
-  ```bash
-  ffmpeg -filters | grep ass
-  ```
-
-  Debe aparecer una línea con el filtro `ass`. Si no tienes FFmpeg, instálalo
-  con Homebrew (`brew install ffmpeg`) o descarga un binario estático que
-  incluya libass.
-
-## Instalación
-
-Dentro de la carpeta del proyecto:
+Necesitas una Mac con chip Apple (M1, M2, M3 o más nuevo). Abre la app
+Terminal, pega esta línea y presiona Enter:
 
 ```bash
-uv sync
+curl -fsSL https://raw.githubusercontent.com/loui89/LocalSubs/main/install.sh | bash
 ```
 
-Esto crea un entorno virtual en `.venv/` y descarga las dependencias de
-Python (no instala nada fuera de esta carpeta).
+Tarda unos minutos la primera vez. No pide contraseña ni Homebrew. El
+instalador:
+
+- instala [uv](https://docs.astral.sh/uv/), que maneja Python sin tocar el del
+  sistema;
+- baja LocalSubs y sus librerías a `~/.localsubs`;
+- descarga FFmpeg con soporte de subtítulos si tu Mac no lo tiene (unos 60 MB);
+- crea el comando `localsubs`.
+
+Al terminar, cierra la ventana de Terminal, abre una nueva y escribe
+`localsubs`. Para actualizar, vuelve a correr la misma línea.
+
+### Instalar con un agente de IA
+
+Si prefieres no usar la Terminal, abre un agente que tenga acceso a ella
+(Claude Code, Codex o Cursor) y pégale:
+
+```text
+Instala LocalSubs desde github.com/loui89/LocalSubs siguiendo su AGENTS.md y ábrelo.
+```
+
+Los pasos que sigue el agente están en [`AGENTS.md`](AGENTS.md). El chat web
+de un asistente no sirve, porque no puede usar tu Terminal.
+
+### Desinstalar
+
+```bash
+rm -rf ~/.localsubs ~/.local/bin/localsubs
+```
+
+Tus videos exportados se quedan en el Escritorio, en la carpeta `LocalSubs`.
 
 ## Uso con la interfaz
 
 ```bash
-uv run localsubs
+localsubs
 ```
 
 Se abre el navegador en una dirección local (`http://127.0.0.1:8760`). Ahí:
@@ -54,12 +65,12 @@ Se abre el navegador en una dirección local (`http://127.0.0.1:8760`). Ahí:
 4. Cambia entre Cine y Social o ajusta los límites de caracteres: se rehacen
    los subtítulos al instante, sin volver a transcribir.
 5. Exporta: sale el MP4 con subtítulos y los `.srt`, `.vtt` y `.ass` en
-   `salida/<nombre del video>/`.
+   `Escritorio/LocalSubs/<nombre del video>/`.
 
 La vista previa dibuja exactamente el mismo `.ass` que se quema en el MP4, con
 el mismo motor (libass) y las mismas fuentes, así que lo que ves es lo que sale.
 
-Para abrir un video directo en la interfaz (sin copiarlo): `uv run localsubs mivideo.mp4 --ui`.
+Para abrir un video directo en la interfaz (sin copiarlo): `localsubs mivideo.mp4 --ui`.
 Para cerrar LocalSubs, vuelve a la Terminal y presiona Control + C.
 
 Los cambios se guardan solos. Las correcciones de texto también se guardan en
@@ -80,7 +91,7 @@ Los cambios se guardan solos. Las correcciones de texto también se guardan en
 ## Uso por línea de comandos
 
 ```bash
-uv run localsubs mivideo.mp4 --lang es --model small --burn
+localsubs mivideo.mp4 --lang es --model small --burn
 ```
 
 La primera vez que uses un modelo de Whisper, se descarga una sola vez y
@@ -118,10 +129,10 @@ Cambiar de estilo nunca vuelve a transcribir: LocalSubs reutiliza el mismo
 ### Qué genera
 
 Para `mivideo.mp4` con el estilo Cine (por defecto), todo queda en
-`salida/mivideo/`:
+`Escritorio/LocalSubs/mivideo/`:
 
 ```text
-salida/mivideo/
+LocalSubs/mivideo/
 ├── transcript.json           # la transcripcion, con tiempos por palabra
 ├── mivideo.srt
 ├── mivideo.vtt
@@ -136,15 +147,26 @@ comparar ambos estilos del mismo video.
 `transcript.json` es la fuente de verdad: si ya existe, LocalSubs lo reutiliza
 en la siguiente corrida en lugar de volver a transcribir (usa
 `--retranscribe` para forzarlo). Tus videos originales nunca se tocan ni se
-modifican; `salida/` no se sube a git.
+modifican.
 
-## Pruebas
+## Trabajar en el código
+
+Con una copia del repo y [uv](https://docs.astral.sh/uv/) instalado:
 
 ```bash
+uv sync
+uv run localsubs
 uv run pytest
 ```
 
-## Modificar la interfaz
+Desde una copia del repo los resultados van a `salida/` dentro del proyecto,
+que no se sube a git. Para mandarlos a otra carpeta, define la variable
+`LOCALSUBS_OUTPUT`. FFmpeg tiene que estar en tu PATH con soporte de libass
+(`ffmpeg -filters | grep ass` debe mostrar el filtro `ass`).
+
+La especificación completa está en [`docs/SPEC.md`](docs/SPEC.md).
+
+### Modificar la interfaz
 
 El código de la interfaz está en `web/` (React + Vite + Tailwind + Motion) y
 sus reglas de diseño en [`DESIGN.md`](DESIGN.md). Necesita Node.js solo para
@@ -157,14 +179,14 @@ npm run build
 ```
 
 La compilación queda en `localsubs/server/static/`, que es lo que sirve
-`uv run localsubs`. Esa carpeta sí se guarda en git, así quien descarga LocalSubs
+`localsubs`. Esa carpeta sí se guarda en git, así quien descarga LocalSubs
 no necesita Node.js. Si cambias algo en `web/`, vuelve a compilar y guarda
 también la carpeta `localsubs/server/static/` en el mismo commit.
 
 ## Próximos pasos
 
 - Evaluar el motor MLX para transcribir más rápido en Apple Silicon.
-- Publicar en GitHub con instalador de una línea (fase 4).
+- Capa transparente para Premiere, editor visual de estilos y app `.dmg`.
 
 ## Licencia
 
