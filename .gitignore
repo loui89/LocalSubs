@@ -7,6 +7,14 @@ __pycache__/
 # Resultados generados: nunca se suben a git
 salida/
 
+# Videos de prueba del usuario, por si se dejan sueltos en la raiz del repo
+*.mp4
+*.mov
+*.MOV
+*.m4v
+*.avi
+*.mkv
+
 # Metadatos de macOS en discos externos (AppleDouble)
 ._*
 .DS_Store
