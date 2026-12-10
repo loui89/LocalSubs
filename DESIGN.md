@@ -28,9 +28,19 @@ Por qué cada decisión, en una línea:
 - Morado y azul en el timeline: separan las pistas de subtítulos y audio sin
   confundirse con el amarillo de selección.
 - Naranja y rojo: solo para avisos de caracteres fuera de rango.
-- Inter: la vista previa y el video final tienen que dibujar el subtítulo con
-  el mismo archivo de fuente; Inter tiene licencia libre para incluirla en el
-  proyecto y se lee bien a tamaño chico.
+- Inter para la interfaz: se lee bien a tamaño chico y tiene licencia libre
+  para incluirla en el proyecto.
+- Fuentes de los subtítulos solo con licencia libre (OFL o Apache) dentro de
+  `fonts/<Familia>/`, más las de la Mac y las que agrega el usuario: la vista
+  previa y el video final tienen que dibujar con el mismo archivo, así que
+  nunca se usa una fuente de internet.
+- Panel Estilo como pestaña junto a la transcripción: se ajusta el look
+  mirando el video, sin tapar la vista previa. Sliders nativos
+  (`input[type=range]`) con el número al lado en px o %, porque se mueven con
+  flechas del teclado y dan pasos finos; los rangos los pone el servidor
+  (`RANGES` en `look.py`) para que nada se salga de proporción.
+- Sliders de sombra rellenan desde el centro: el centro es "sin desplazar" y
+  el relleno amarillo muestra hacia dónde va la sombra.
 - Layout de editor (vista previa, lista de frases y timeline): es el orden en
   que se trabaja: ver, corregir y ajustar tiempos.
 - Íconos de trazo propios en `web/src/icons.tsx`: cada uno dibuja la acción
@@ -59,8 +69,10 @@ Usa siempre el token, nunca el valor suelto.
 | `rounded-control` | 10 px | Botones, campos, filas |
 | `rounded-panel` | 14 px | Paneles y vista previa |
 
-Tipografía: Inter (incluida en `fonts/`, servida por el servidor local en
-`/fuentes/`; nada se descarga de internet), 13 px base. Números que cambian
+Tipografía de la interfaz: Inter (en `fonts/Inter/`, servida por el servidor
+local en `/fuentes/Inter/`; nada se descarga de internet), 13 px base. En el
+panel Estilo cada preset y cada opción del selector de fuente se escribe con su
+propia fuente, cargada desde `/api/fuentes/<familia>/<n>`. Números que cambian
 (tiempos, conteos, porcentajes) con `tabular-nums`.
 
 ## Texto que nunca se sale ni se corta mal
@@ -96,10 +108,14 @@ Librería: `motion` (`motion/react`).
 
 La vista previa no dibuja los subtítulos con HTML. El servidor genera el mismo
 `.ass` que se quema al exportar (`localsubs/export/ass.py`, `build_ass`) y el
-navegador lo dibuja con libass (JASSUB) usando las mismas fuentes de `fonts/`.
+navegador lo dibuja con libass (JASSUB) usando los mismos archivos de fuente
+(`Preview` le pasa a JASSUB los de la familia elegida antes de cambiar el
+`.ass`).
 Cualquier cambio de estilo se hace en `ass.py`, nunca solo en la interfaz.
 
 Ojo con efectos de libass que no escalan con la resolución (como `\blur`): se
 verían distinto en la vista previa (que dibuja al tamaño de la pantalla) y en
-el video final. Por eso el estilo Cine usa una sombra desplazada proporcional
-al alto del video en lugar de desenfoque.
+el video final. Por eso la sombra es un desplazamiento (`\xshad`, `\yshad`)
+proporcional al tamaño de la letra en lugar de desenfoque, y el tamaño se mide
+sobre el lado corto del video para que un video vertical no tenga letras
+gigantes.

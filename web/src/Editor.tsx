@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { api, formatTime, LANGUAGES, type Limits, type Style } from './api.ts'
+import { api, formatTime, LANGUAGES, type Limits, type StyleCatalog } from './api.ts'
 import { useEditor } from './useEditor.ts'
 import Preview, { type PreviewHandle } from './Preview.tsx'
 import Timeline from './Timeline.tsx'
 import TranscriptPanel from './TranscriptPanel.tsx'
+import StylePanel from './StylePanel.tsx'
 import type { StartChoice } from './StartScreen.tsx'
 import {
   IconBack,
@@ -41,7 +42,7 @@ export default function Editor({
   onClose: () => void
 }) {
   const ed = useEditor(projectId)
-  const { project, limits, cues, style, selectedId, transcription } = ed
+  const { project, limits, cues, style, look, selectedId, transcription } = ed
   const previewRef = useRef<PreviewHandle>(null)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -49,6 +50,19 @@ export default function Editor({
   const [ass, setAss] = useState('')
   const [flashKey, setFlashKey] = useState(0)
   const [waveform, setWaveform] = useState<{ peaks: number[]; rate: number } | null>(null)
+  const [tab, setTab] = useState<'frases' | 'estilo'>('frases')
+  const [catalog, setCatalog] = useState<StyleCatalog | null>(null)
+
+  useEffect(() => {
+    api.styles().then(setCatalog).catch(() => ed.flash('No se pudieron cargar los estilos.'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const fontUrls = useMemo(() => {
+    const family = catalog?.fuentes.find((f) => f.name === look?.font)
+    if (!family) return []
+    return Array.from({ length: family.files }, (_, i) => api.fontUrl(family.name, i))
+  }, [catalog, look?.font])
 
   const live = transcription.fase === 'preparando' || transcription.fase === 'transcribiendo'
   const editable = !!project?.transcribed && !live
@@ -104,13 +118,19 @@ export default function Editor({
     lastCueCount.current = cues.length
   }, [cues, live, seek])
 
+  // Slider drags send many requests; only the newest answer may reach the preview.
+  const assSeq = useRef(0)
   useEffect(() => {
-    if (!limits) return
+    if (!limits || !look) return
     const id = window.setTimeout(() => {
-      api.ass(projectId, { style, limits, cues }).then(setAss).catch(() => {})
-    }, 60)
+      const seq = ++assSeq.current
+      api
+        .ass(projectId, { style, limits, cues, look })
+        .then((text) => seq === assSeq.current && setAss(text))
+        .catch(() => {})
+    }, 40)
     return () => window.clearTimeout(id)
-  }, [projectId, style, limits, cues])
+  }, [projectId, style, limits, cues, look])
 
   useEffect(() => {
     if (!ed.media.onda) return
@@ -122,6 +142,19 @@ export default function Editor({
 
   const selectedCue = cues.find((c) => c.id === selectedId) ?? null
   const cueAtTime = cues.find((c) => time >= c.start && time < c.end) ?? null
+
+  // Style changes are only visible over a subtitle, so jump to one if none is on screen.
+  const openTab = useCallback(
+    (next: 'frases' | 'estilo') => {
+      setTab(next)
+      if (next !== 'estilo' || !cues.length) return
+      const fading = cueAtTime && (time < cueAtTime.start + 0.2 || time > cueAtTime.end - 0.2)
+      if (cueAtTime && !fading) return
+      const target = cueAtTime ?? selectedCue ?? cues.find((c) => c.start >= time) ?? cues[0]
+      seek(cueShowTime(target))
+    },
+    [cueAtTime, cues, selectedCue, time, seek],
+  )
   const target = selectedCue ?? cueAtTime
 
   const doSplit = useCallback(() => {
@@ -236,6 +269,7 @@ export default function Editor({
               videoUrl={videoUrl}
               info={project.video}
               ass={ass}
+              fontUrls={fontUrls}
               time={time}
               flashKey={flashKey}
               onTime={(t) => !playing && setTime(t)}
@@ -261,7 +295,27 @@ export default function Editor({
           </section>
 
           <div className="flex min-w-0 flex-[1_1_340px] flex-col" style={{ maxHeight: 'calc(62vh + 48px)' }}>
+            {tab === 'estilo' && look ? (
+              <StylePanel
+                tabs={<PanelTabs tab={tab} onChange={openTab} />}
+                catalog={catalog}
+                look={look}
+                style={style}
+                presetId={ed.presetId}
+                shortSide={Math.min(project.video?.width || 1920, project.video?.height || 1080)}
+                disabled={live || ed.busy}
+                onChange={ed.changeLook}
+                onApplyPreset={ed.applyPreset}
+                onPresetSaved={(preset) => {
+                  ed.setPresetId(preset.id)
+                  ed.changeLook(preset.look)
+                }}
+                onCatalogChange={setCatalog}
+                onError={ed.flash}
+              />
+            ) : (
             <TranscriptPanel
+              tabs={<PanelTabs tab={tab} onChange={openTab} />}
               cues={cues}
               limits={limits}
               style={style}
@@ -284,6 +338,7 @@ export default function Editor({
               }}
               onTranscribe={ed.startTranscription}
             />
+            )}
           </div>
         </div>
 
@@ -295,23 +350,17 @@ export default function Editor({
               <ToolButton icon={<IconUndo size={15} />} label="Deshacer" hint={`${MOD}Z`} onClick={ed.undo} disabled={!editable || !ed.canUndo} />
               <ToolButton icon={<IconRedo size={15} />} label="Rehacer" hint={`⇧${MOD}Z`} onClick={ed.redo} disabled={!editable || !ed.canRedo} />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-0.5 text-texto-2">Estilo</span>
-              {(['cine', 'social'] as Style[]).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={style === s}
-                  onClick={() => ed.changeStyle(s)}
-                  disabled={live || ed.busy}
-                  className={`h-9 whitespace-nowrap rounded-full border px-3.5 font-semibold transition-colors disabled:opacity-60 ${
-                    style === s ? 'border-acento bg-acento text-fondo' : 'border-white/10 bg-elevada text-texto hover:bg-elevada-2'
-                  }`}
-                >
-                  {s === 'cine' ? 'Cine' : 'Social'}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => openTab('estilo')}
+              aria-controls="panel-estilo"
+              className="flex h-9 min-w-0 items-center gap-2 whitespace-nowrap rounded-control bg-elevada px-3 hover:bg-elevada-2"
+            >
+              <span className="text-texto-2">Estilo</span>
+              <span className="min-w-0 truncate font-semibold">
+                {catalog?.presets.find((p) => p.id === ed.presetId)?.name ?? (style === 'cine' ? 'Cine' : 'Social')}
+              </span>
+            </button>
           </div>
 
           <LimitsBar limits={limits} disabled={!editable || ed.busy} onChange={ed.changeLimits} />
@@ -553,6 +602,44 @@ function LimitsBar({ limits, disabled, onChange }: { limits: Limits; disabled: b
       <span className="whitespace-nowrap text-[12px] text-texto-2">
         Fuera de rango: <span className="text-corto">corto</span> · <span className="text-largo">largo</span>
       </span>
+    </div>
+  )
+}
+
+function PanelTabs({ tab, onChange }: { tab: 'frases' | 'estilo'; onChange: (t: 'frases' | 'estilo') => void }) {
+  const items = [
+    ['frases', 'Transcripción'],
+    ['estilo', 'Estilo'],
+  ] as const
+  return (
+    <div
+      role="tablist"
+      aria-label="Panel lateral"
+      className="flex gap-1"
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+        const next = tab === 'frases' ? 'estilo' : 'frases'
+        onChange(next)
+        window.requestAnimationFrame(() => document.getElementById(`tab-${next}`)?.focus())
+      }}
+    >
+      {items.map(([id, label]) => (
+        <button
+          key={id}
+          id={`tab-${id}`}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          aria-controls={`panel-${id}`}
+          tabIndex={tab === id ? 0 : -1}
+          onClick={() => onChange(id)}
+          className={`h-8 whitespace-nowrap rounded-[8px] px-2.5 text-[14px] font-semibold ${
+            tab === id ? 'bg-elevada-2 text-texto' : 'text-texto-2 hover:bg-elevada hover:text-texto'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   )
 }

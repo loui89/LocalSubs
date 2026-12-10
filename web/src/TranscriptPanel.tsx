@@ -5,6 +5,7 @@ import type { TranscriptionState } from './useEditor.ts'
 import { formatSize } from './StartScreen.tsx'
 
 interface Props {
+  tabs: React.ReactNode
   cues: Cue[]
   limits: Limits
   style: Style
@@ -43,9 +44,9 @@ export default function TranscriptPanel(props: Props) {
   }, [selectedId, live, cues.length, transcription.liveWords])
 
   return (
-    <aside className="flex min-h-0 min-w-0 flex-col rounded-panel border border-borde bg-superficie">
+    <aside id="panel-frases" role="tabpanel" aria-labelledby="tab-frases" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-panel border border-borde bg-superficie">
       <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3.5">
-        <h2 className="min-w-0 flex-1 text-[14px] font-semibold">Transcripción</h2>
+        <div className="min-w-0 flex-1">{props.tabs}</div>
         <span className="shrink-0 whitespace-nowrap text-[11px] text-texto-2">{props.modelLabel}</span>
       </div>
 

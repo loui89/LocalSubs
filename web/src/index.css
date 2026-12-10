@@ -2,19 +2,19 @@
 
 @font-face {
   font-family: "Inter";
-  src: url("/fuentes/Inter-Regular.ttf") format("truetype");
+  src: url("/fuentes/Inter/Inter-Regular.ttf") format("truetype");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Inter";
-  src: url("/fuentes/Inter-Medium.ttf") format("truetype");
+  src: url("/fuentes/Inter/Inter-Medium.ttf") format("truetype");
   font-weight: 500 600;
   font-display: swap;
 }
 @font-face {
   font-family: "Inter";
-  src: url("/fuentes/Inter-Bold.ttf") format("truetype");
+  src: url("/fuentes/Inter/Inter-Bold.ttf") format("truetype");
   font-weight: 700 800;
   font-display: swap;
 }
@@ -56,7 +56,10 @@ body {
 
 button,
 select,
-label[for] {
+label[for],
+label:has(input[type="checkbox"]),
+input[type="checkbox"],
+input[type="color"] {
   cursor: pointer;
 }
 button:disabled,
@@ -113,5 +116,57 @@ select:disabled {
   .caret,
   .pulse-dot {
     animation: none;
+  }
+}
+
+/* Style sliders: the fill runs from --from to --to so centered sliders (shadow) fill from the middle. */
+.look-slider {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+.look-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #3a3a42 var(--from),
+    var(--color-acento) var(--from),
+    var(--color-acento) var(--to),
+    #3a3a42 var(--to)
+  );
+}
+.look-slider::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-texto);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transition: transform 120ms;
+}
+.look-slider:hover::-webkit-slider-thumb,
+.look-slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.look-slider:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.look-slider:disabled {
+  cursor: not-allowed;
+}
+@media (pointer: coarse), (max-width: 639px) {
+  .look-slider {
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-slider::-webkit-slider-thumb {
+    transition: none;
   }
 }

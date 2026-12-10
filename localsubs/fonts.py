@@ -210,7 +210,16 @@ def get_family(name: str) -> Family:
 def catalog_payload() -> list[dict]:
     order = {"incluida": 0, "mac": 1, "tuya": 2}
     items = sorted(catalog().values(), key=lambda f: (order[f.origin], f.name.lower()))
-    return [{"name": f.name, "origin": f.origin, "weights": sorted(f.faces)} for f in items]
+    return [
+        {
+            "name": f.name,
+            "origin": f.origin,
+            "weights": sorted(f.faces),
+            "files": len(f.files),
+            "preview": f.files.index(f.face(400).path),
+        }
+        for f in items
+    ]
 
 
 def file_for(name: str, index: int) -> Path | None:

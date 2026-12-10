@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { api, type Cue, type Limits, type ProjectData, type ServerEvent, type Style } from './api.ts'
+import { api, type Cue, type Limits, type Look, type ProjectData, type ServerEvent, type Style, type StylePreset } from './api.ts'
 
 interface Snapshot {
   cues: Cue[]
@@ -31,6 +31,8 @@ export function useEditor(projectId: string) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [style, setStyleState] = useState<Style>('cine')
   const [limits, setLimits] = useState<Limits | null>(null)
+  const [look, setLookState] = useState<Look | null>(null)
+  const [presetId, setPresetId] = useState('cine')
   const [cues, setCues] = useState<Cue[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // History lives in refs, not state, so undo and redo never see a stale render.
@@ -58,8 +60,9 @@ export function useEditor(projectId: string) {
   const [busy, setBusy] = useState(false)
 
   // Latest values for async callbacks and autosave.
-  const latest = useRef({ style, limits, cues })
-  latest.current = { style, limits, cues }
+  const latest = useRef({ style, limits, cues, look, presetId })
+  latest.current = { style, limits, cues, look, presetId }
+  const lookTimer = useRef<number | null>(null)
   const transcribingRef = useRef(false)
   const saveTimer = useRef<number | null>(null)
   const dirty = useRef(false)
@@ -74,6 +77,8 @@ export function useEditor(projectId: string) {
     setProject(data)
     setStyleState(data.style)
     setLimits(data.limits)
+    setLookState(data.look)
+    setPresetId(data.preset_id)
     setCues(data.cues)
     setMedia((m) => ({ ...m, video: data.media.video, onda: data.media.onda, miniaturas: data.media.miniaturas }))
     transcribingRef.current = data.transcribing
@@ -180,8 +185,46 @@ export function useEditor(projectId: string) {
     }
   }, [projectId, flash])
 
+  const saveLookNow = useCallback(async () => {
+    if (lookTimer.current === null) return
+    window.clearTimeout(lookTimer.current)
+    lookTimer.current = null
+    const { look: lk, presetId: pid } = latest.current
+    if (!lk) return
+    try {
+      await api.saveLook(projectId, { preset_id: pid, look: lk })
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'No se pudo guardar el estilo.')
+    }
+  }, [projectId, flash])
+
+  // Sliders fire many times a second; the look is saved once they settle.
+  const changeLook = useCallback(
+    (patch: Partial<Look>) => {
+      const current = latest.current.look
+      if (!current) return
+      const next = { ...current, ...patch }
+      latest.current = { ...latest.current, look: next }
+      setLookState(next)
+      if (lookTimer.current !== null) window.clearTimeout(lookTimer.current)
+      lookTimer.current = window.setTimeout(() => {
+        lookTimer.current = 0
+        saveLookNow()
+      }, 400)
+    },
+    [saveLookNow],
+  )
+
   useEffect(() => {
     const onUnload = () => {
+      if (lookTimer.current !== null && latest.current.look) {
+        fetch(`/api/proyectos/${encodeURIComponent(projectId)}/apariencia`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ preset_id: latest.current.presetId, look: latest.current.look }),
+          keepalive: true,
+        })
+      }
       if (!dirty.current) return
       const { style: s, limits: l, cues: c } = latest.current
       const body = JSON.stringify({ style: s, limits: l, cues: c })
@@ -308,16 +351,29 @@ export function useEditor(projectId: string) {
     commit(latest.current.cues, undefined, before)
   }, [commit])
 
-  const changeStyle = useCallback(
-    async (next: Style) => {
-      if (next === latest.current.style) return
+  // A preset of the other mode re-cuts the subtitles; one of the same mode only changes the look.
+  const applyPreset = useCallback(
+    async (preset: StylePreset) => {
+      if (lookTimer.current !== null) window.clearTimeout(lookTimer.current)
+      lookTimer.current = null
+      if (preset.mode === latest.current.style) {
+        latest.current = { ...latest.current, look: preset.look, presetId: preset.id }
+        setLookState(preset.look)
+        setPresetId(preset.id)
+        await run(() => api.saveLook(projectId, { preset_id: preset.id, look: preset.look }))
+        return
+      }
       await saveNow()
-      const result = await run(() => api.style(projectId, { style: next }))
+      const result = await run(() =>
+        api.style(projectId, { style: preset.mode, preset_id: preset.id, look: preset.look }),
+      )
       if (!result) return
-      setStyleState(next)
+      setStyleState(preset.mode)
       setLimits(result.limits)
       setCues(result.cues)
-      latest.current = { style: next, limits: result.limits, cues: result.cues }
+      setLookState(preset.look)
+      setPresetId(preset.id)
+      latest.current = { style: preset.mode, limits: result.limits, cues: result.cues, look: preset.look, presetId: preset.id }
       clearHistory()
       setSelectedId(null)
       result.warnings.forEach(flash)
@@ -357,18 +413,25 @@ export function useEditor(projectId: string) {
 
   const startExport = useCallback(async () => {
     await saveNow()
-    const { style: s, limits: l, cues: c } = latest.current
-    if (!l || !c.length) return
+    await saveLookNow()
+    const { style: s, limits: l, cues: c, look: lk } = latest.current
+    if (!l || !c.length || !lk) return
     setExportState({ fase: 'exportando', progreso: 0 })
-    const ok = await run(() => api.export(projectId, { style: s, limits: l, cues: c, burn: true }))
+    const ok = await run(() => api.export(projectId, { style: s, limits: l, cues: c, look: lk, burn: true }))
     if (!ok) setExportState({ fase: 'inactiva', progreso: 0 })
-  }, [projectId, run, saveNow])
+  }, [projectId, run, saveNow, saveLookNow])
 
   return {
     project,
     loadError,
     style,
     limits,
+    look,
+    presetId,
+    setPresetId,
+    changeLook,
+    applyPreset,
+    flash,
     cues,
     selectedId,
     setSelectedId,
@@ -382,7 +445,6 @@ export function useEditor(projectId: string) {
     beginDrag,
     dragUpdate,
     endDrag,
-    changeStyle,
     changeLimits,
     startTranscription,
     startExport,

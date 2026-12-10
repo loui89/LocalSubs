@@ -38,6 +38,7 @@ from localsubs.look import (
     save_user_preset,
 )
 from localsubs.project import (
+    FONTS_DIR,
     OUTPUT_ROOT,
     STYLES,
     VIDEO_EXTENSIONS,
@@ -435,6 +436,8 @@ def open_folder(project_id: str):
         subprocess.run(["open", str(project.dir)], check=False)
     return {"ok": True}
 
+
+app.mount("/fuentes", StaticFiles(directory=FONTS_DIR), name="fuentes")
 
 if (STATIC_DIR / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")

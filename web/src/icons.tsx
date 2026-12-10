@@ -119,3 +119,28 @@ export const IconZoomOut = (p: IconProps) => (
     <path d="M20 20l-3.5-3.5M8 11h6" />
   </Svg>
 )
+export const IconAlignLeft = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 6h16M4 12h10M4 18h13" />
+  </Svg>
+)
+export const IconAlignCenter = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 6h16M7 12h10M5.5 18h13" />
+  </Svg>
+)
+export const IconAlignRight = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 6h16M10 12h10M7 18h13" />
+  </Svg>
+)
+export const IconChevronDown = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Svg>
+)
+export const IconClose = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Svg>
+)

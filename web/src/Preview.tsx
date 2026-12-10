@@ -4,13 +4,13 @@ import type { VideoInfo } from './api.ts'
 
 // Renders the exact .ass the export burns, with libass (JASSUB) and the same fonts.
 
-const FONT_FILES = ['Inter-Regular.ttf', 'Inter-Medium.ttf', 'Inter-Bold.ttf']
-const fontUrl = (name: string) => new URL(`/fuentes/${name}`, window.location.href).href
+const FALLBACK_FONT = new URL('/fuentes/Inter/Inter-Regular.ttf', window.location.href).href
 
 interface Props {
   videoUrl: string | null
   info: VideoInfo | null
   ass: string
+  fontUrls: string[]
   time: number
   flashKey: number
   onTime: (t: number) => void
@@ -22,7 +22,7 @@ export interface PreviewHandle {
 }
 
 const Preview = forwardRef<PreviewHandle, Props>(function Preview(
-  { videoUrl, info, ass, time, flashKey, onTime, onPlayingChange },
+  { videoUrl, info, ass, fontUrls, time, flashKey, onTime, onPlayingChange },
   ref,
 ) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -33,6 +33,9 @@ const Preview = forwardRef<PreviewHandle, Props>(function Preview(
   assRef.current = ass
   const timeRef = useRef(time)
   timeRef.current = time
+  const fontsRef = useRef(fontUrls)
+  fontsRef.current = fontUrls
+  const loadedFonts = useRef(new Set<string>())
 
   useImperativeHandle(ref, () => ({ video: videoRef.current }), [videoUrl])
 
@@ -44,10 +47,11 @@ const Preview = forwardRef<PreviewHandle, Props>(function Preview(
     let cancelled = false
     let instance: JASSUB | null = null
     let canvas: HTMLCanvasElement | null = null
+    loadedFonts.current = new Set(fontsRef.current)
     const common = {
       subContent: assRef.current || emptyAss(width, height),
-      fonts: FONT_FILES.map(fontUrl),
-      availableFonts: { inter: fontUrl('Inter-Regular.ttf') },
+      fonts: fontsRef.current,
+      availableFonts: { inter: FALLBACK_FONT },
       defaultFont: 'inter',
       queryFonts: false as const,
     }
@@ -81,18 +85,31 @@ const Preview = forwardRef<PreviewHandle, Props>(function Preview(
     }
   }, [videoUrl, width, height])
 
+  // A newly chosen font must reach libass before the track that asks for it.
   useEffect(() => {
     const r = rendererRef.current
     if (!r || !readyRef.current) return
-    r.renderer.setTrack(ass || emptyAss(width, height))
-    if (videoUrl) {
-      const video = videoRef.current
-      if (video?.paused) r.resize(true).catch(() => {})
-    } else {
-      manual(r, time, width, height)
+    let cancelled = false
+    const missing = fontUrls.filter((u) => !loadedFonts.current.has(u))
+    const ready = missing.length ? r.renderer.addFonts(missing) : Promise.resolve(true)
+    ready
+      .catch(() => false)
+      .then(() => {
+        if (cancelled || rendererRef.current !== r) return
+        missing.forEach((u) => loadedFonts.current.add(u))
+        r.renderer.setTrack(ass || emptyAss(width, height))
+        if (videoUrl) {
+          const video = videoRef.current
+          if (video?.paused) r.resize(true).catch(() => {})
+        } else {
+          manual(r, timeRef.current, width, height)
+        }
+      })
+    return () => {
+      cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ass])
+  }, [ass, fontUrls])
 
   // Canvas mode has no video clock, so render the chosen time by hand.
   useEffect(() => {

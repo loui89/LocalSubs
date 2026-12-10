@@ -24,3 +24,6 @@ salida/
 # no necesite Node.
 web/node_modules/
 
+
+# TypeScript build cache
+*.tsbuildinfo

@@ -4,8 +4,11 @@ Generador local de subtítulos para video: entra un video, sale el video con
 subtítulos quemados y los archivos `.srt`, `.vtt` y `.ass`. Todo corre en tu
 Mac, sin subir nada a internet y sin crear cuentas.
 
-Estilos disponibles: **Cine** (frases completas, como en una película) y
-**Social** (1 a 3 palabras, con la palabra que suena resaltada en color).
+Dos modos: **frase completa**, como en una película, y **palabra por palabra**
+(1 a 3 palabras, con la que suena resaltada en color). Trae 6 estilos listos
+(Cine, Social, Impacto, Documental, Podcast y Clásico) y en la pestaña
+**Estilo** puedes cambiar fuente, tamaño, posición, alineación, colores,
+contorno y sombra, y guardar los tuyos.
 
 ## Instalar
 
@@ -62,8 +65,10 @@ Se abre el navegador en una dirección local (`http://127.0.0.1:8760`). Ahí:
 3. Edita: clic en una frase para ir a ella, otro clic (o doble clic) para
    corregir el texto. En el timeline arrastra un bloque para moverlo o sus
    orillas para cambiar inicio y fin.
-4. Cambia entre Cine y Social o ajusta los límites de caracteres: se rehacen
-   los subtítulos al instante, sin volver a transcribir.
+4. En la pestaña **Estilo** elige un estilo o ajusta cada detalle con los
+   sliders; la vista previa cambia al momento. Ajusta los límites de
+   caracteres si quieres frases más cortas o más largas: se rehacen los
+   subtítulos sin volver a transcribir.
 5. Exporta: sale el MP4 con subtítulos y los `.srt`, `.vtt` y `.ass` en
    `Escritorio/LocalSubs/<nombre del video>/`.
 
@@ -76,6 +81,17 @@ Para cerrar LocalSubs, vuelve a la Terminal y presiona Control + C.
 Los cambios se guardan solos. Las correcciones de texto también se guardan en
 `transcript.json` (la versión original de Whisper queda en
 `transcript.original.json`), así sobreviven a un cambio de estilo.
+
+### Fuentes
+
+LocalSubs trae 38 fuentes libres (Montserrat, Poppins, Roboto, Bebas Neue,
+Anton, Lato, Libre Baskerville y más) y también puede usar algunas de tu Mac
+(Helvetica, Arial, Verdana, Futura, Avenir Next, Georgia). Para usar una fuente
+tuya (por ejemplo una que compraste), en la pestaña **Estilo** abre el
+selector de fuente y haz clic en **Agregar una fuente tuya**. Se guarda en
+`Escritorio/LocalSubs/_fuentes/` y queda disponible para todos tus videos.
+
+Los estilos que guardes quedan en `Escritorio/LocalSubs/_estilos/`.
 
 ### Atajos
 
@@ -111,7 +127,7 @@ modelo:
 
 | Opción | Qué hace | Por defecto |
 | --- | --- | --- |
-| `--style` | `cine` o `social` | `cine` |
+| `--style` | `cine`, `social`, `impacto`, `documental`, `podcast` o `clasico` | `cine` |
 | `--lang` | Idioma del audio | `es` |
 | `--model` | Modelo de Whisper | `small` |
 | `--min-chars` | Mínimo de caracteres por subtítulo | el del preset |
@@ -140,9 +156,9 @@ LocalSubs/mivideo/
 └── mivideo_subtitulado.mp4   # solo si usaste --burn
 ```
 
-Con `--style social`, los archivos llevan el sufijo `_social`
-(`mivideo_social.srt`, etc.) para no pisar los de Cine, así puedes generar y
-comparar ambos estilos del mismo video.
+Con otro estilo, los archivos llevan su nombre como sufijo
+(`mivideo_social.srt`, `mivideo_impacto.srt`, etc.) para no pisar los de Cine,
+así puedes generar y comparar varios estilos del mismo video.
 
 `transcript.json` es la fuente de verdad: si ya existe, LocalSubs lo reutiliza
 en la siguiente corrida en lugar de volver a transcribir (usa
@@ -186,9 +202,9 @@ también la carpeta `localsubs/server/static/` en el mismo commit.
 ## Próximos pasos
 
 - Evaluar el motor MLX para transcribir más rápido en Apple Silicon.
-- Capa transparente para Premiere, editor visual de estilos y app `.dmg`.
+- Capa transparente para Premiere y app `.dmg`.
 
 ## Licencia
 
-MIT. La fuente Inter incluida en `fonts/` usa licencia SIL Open Font License
-(ver `LICENSE-INTER.txt`).
+MIT. Las fuentes incluidas en `fonts/` son libres: cada carpeta trae su
+licencia (`LICENSE.txt`, SIL Open Font License o Apache 2.0).
