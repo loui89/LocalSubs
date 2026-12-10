@@ -36,7 +36,7 @@ if command -v uv >/dev/null 2>&1; then
 elif [ -x "$CMD_DIR/uv" ]; then
   UV="$CMD_DIR/uv"
 else
-  curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null \
+  curl -LsSf --retry 3 --retry-delay 2 https://astral.sh/uv/install.sh | sh >/dev/null \
     || fail "no se pudo descargar uv. Revisa tu conexión a internet."
   UV="$CMD_DIR/uv"
 fi
@@ -48,7 +48,7 @@ mkdir -p "$LOCALSUBS_DIR"
 if [ -f "$SOURCE" ]; then
   cp "$SOURCE" "$TMP_DIR/app.tar.gz"
 else
-  curl -fsSL "$SOURCE" -o "$TMP_DIR/app.tar.gz" \
+  curl -fsSL --retry 3 --retry-delay 2 "$SOURCE" -o "$TMP_DIR/app.tar.gz" \
     || fail "no se pudo descargar el código de LocalSubs."
 fi
 mkdir "$TMP_DIR/app"
@@ -71,7 +71,7 @@ has_libass() { "$1" -hide_banner -filters 2>/dev/null | grep ' ass ' >/dev/null;
 
 download_tool() {
   local name="$1" sha="$2"
-  curl -fsSL "$FFMPEG_URL/$name.zip" -o "$TMP_DIR/$name.zip" \
+  curl -fsSL --retry 3 --retry-delay 2 "$FFMPEG_URL/$name.zip" -o "$TMP_DIR/$name.zip" \
     || fail "no se pudo descargar $name."
   echo "$sha  $TMP_DIR/$name.zip" | shasum -a 256 -c --status \
     || fail "la descarga de $name no coincide con su huella; no la instalo."
