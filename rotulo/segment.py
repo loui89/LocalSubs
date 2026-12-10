@@ -143,8 +143,14 @@ def segment_cine(transcript: Transcript, preset: CinePreset) -> tuple[list[Cue],
             stats.split += len(pieces) - 1
         sized_groups.extend(pieces)
 
-    merged_groups = _merge_short_cues(sized_groups, preset, stats)
-    merged_groups = _fix_sticky_cue_ends(merged_groups, preset)
+    merged_groups = sized_groups
+    for _ in range(5):  # converge: fixing sticky ends can re-expose a short cue
+        next_groups = _merge_short_cues(merged_groups, preset, stats)
+        next_groups = _fix_sticky_cue_ends(next_groups, preset)
+        if next_groups == merged_groups:
+            merged_groups = next_groups
+            break
+        merged_groups = next_groups
 
     timed = _compute_timing(merged_groups, preset)
     _close_small_gaps(timed, preset)
@@ -264,14 +270,28 @@ def _can_merge_into_one(words: list[WordInfo], preset: CinePreset) -> bool:
     return _wrap_lines([w.text for w in words], preset.line_chars, preset.max_lines) is not None
 
 
+def _is_too_short(groups: list[list[WordInfo]], i: int, preset: CinePreset) -> bool:
+    """A cue is too short if it has too few characters, or if there simply
+    isn't enough room before the next cue's speech starts to reach
+    min_duration without overlapping it.
+    """
+    text_len = len(_join_words([w.text for w in groups[i]]))
+    if text_len < preset.min_chars:
+        return True
+    if i + 1 < len(groups):
+        available = groups[i + 1][0].start - groups[i][0].start
+        if available < preset.min_duration:
+            return True
+    return False
+
+
 def _merge_short_cues(
     groups: list[list[WordInfo]], preset: CinePreset, stats: SegmentStats
 ) -> list[list[WordInfo]]:
     groups = [list(g) for g in groups]
     i = 0
     while i < len(groups):
-        text_len = len(_join_words([w.text for w in groups[i]]))
-        if text_len >= preset.min_chars:
+        if not _is_too_short(groups, i, preset):
             i += 1
             continue
 

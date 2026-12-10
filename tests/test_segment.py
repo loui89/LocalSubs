@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from rotulo.segment import CinePreset, segment_cine
+from rotulo.segment import CinePreset, SegmentStats, _merge_short_cues, segment_cine
 from rotulo.transcribe import SegmentInfo, WordInfo
 from rotulo.transcript import Transcript
 
@@ -168,6 +168,26 @@ def test_articulo_no_queda_solo_al_final_de_un_subtitulo_forzado():
     assert last_word_cue1 not in {"de", "a", "la", "el", "y", "que"}
     joined = " ".join(w.text for cue in cues for w in cue.words)
     assert joined == "porque despues de estar viendo"
+
+
+def test_cue_con_pocos_milisegundos_de_margen_se_une_aunque_tenga_caracteres_de_sobra():
+    # Dos subtitulos "cortados" por limites de caracteres en otra parte de la
+    # frase pueden quedar con muy poco tiempo entre ellos (habla continua).
+    # Aunque ambos tengan >= min_chars, si no hay espacio para llegar a
+    # min_duration sin pisar al siguiente, se deben unir.
+    preset = replace(DEFAULT_PRESET, max_chars=84, min_chars=1, min_duration=0.8, merge_gap_s=1.0)
+    group_a = words_from_spec([("porque", 0.2, 0.0), ("despues", 0.2, 0.05)])
+    group_b = words_from_spec([("de", 0.1, 0.0), ("estar", 0.2, 0.05), ("viendo", 0.2, 0.05)])
+    shift = group_a[-1].end + 0.05
+    for w in group_b:
+        w.start += shift
+        w.end += shift
+
+    stats = SegmentStats()
+    merged = _merge_short_cues([group_a, group_b], preset, stats)
+
+    assert len(merged) == 1
+    assert stats.merged == 1
 
 
 def test_pausa_larga_no_se_une():
