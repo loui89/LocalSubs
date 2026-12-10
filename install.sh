@@ -66,7 +66,8 @@ step "Instalando Python y las librerías (la primera vez tarda unos minutos)"
 echo "Python y librerías: listo."
 
 step "Revisando FFmpeg con soporte de subtítulos"
-has_libass() { "$1" -hide_banner -filters 2>/dev/null | grep -q ' ass '; }
+# grep -q would close the pipe early and pipefail would report ffmpeg's SIGPIPE.
+has_libass() { "$1" -hide_banner -filters 2>/dev/null | grep ' ass ' >/dev/null; }
 
 download_tool() {
   local name="$1" sha="$2"
