@@ -54,7 +54,7 @@ export interface StylePreset {
 
 export interface FontFamily {
   name: string
-  origin: 'incluida' | 'mac' | 'tuya'
+  origin: 'incluida' | 'sistema' | 'tuya'
   weights: number[]
   files: number
   preview: number

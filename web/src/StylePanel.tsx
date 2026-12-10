@@ -25,7 +25,7 @@ const WEIGHT_LABELS: [number, string][] = [
 const ALIGN_X: Record<Align, number> = { left: 8, center: 50, right: 92 }
 const ORIGIN_LABELS: Record<FontFamily['origin'], string> = {
   incluida: 'Incluidas en LocalSubs',
-  mac: 'De tu Mac',
+  sistema: 'De tu computadora',
   tuya: 'Agregadas por ti',
 }
 
@@ -512,7 +512,7 @@ function FontPicker(props: {
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
     const shown = props.families.filter((f) => f.name.toLowerCase().includes(q))
-    return (['incluida', 'mac', 'tuya'] as const)
+    return (['incluida', 'sistema', 'tuya'] as const)
       .map((origin) => ({ origin, items: shown.filter((f) => f.origin === origin) }))
       .filter((g) => g.items.length)
   }, [props.families, query])

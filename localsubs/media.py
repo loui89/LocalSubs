@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +28,7 @@ class MediaError(RuntimeError):
 
 
 def _run(cmd: list[str]) -> None:
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise MediaError(result.stderr[-1500:])
 
@@ -38,10 +39,14 @@ def make_preview(source: Path, target: Path) -> Path:
     scale = f"scale=-2:'min({PREVIEW_HEIGHT},ih)'"
     base = ["ffmpeg", "-y", "-v", "error", "-i", str(source), "-vf", scale]
     tail = ["-c:a", "aac", "-b:a", "128k", "-ac", "2", "-movflags", "+faststart", str(tmp)]
-    try:
-        _run(base + ["-c:v", "h264_videotoolbox", "-b:v", "4M", "-pix_fmt", "yuv420p"] + tail)
-    except MediaError:
-        _run(base + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"] + tail)
+    software = base + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"] + tail
+    if sys.platform != "darwin":
+        _run(software)
+    else:
+        try:
+            _run(base + ["-c:v", "h264_videotoolbox", "-b:v", "4M", "-pix_fmt", "yuv420p"] + tail)
+        except MediaError:
+            _run(software)
     tmp.replace(target)
     return target
 

@@ -291,7 +291,7 @@ def probe_video(video_path: Path) -> dict:
         "-show_entries", "format=duration:stream=r_frame_rate,codec_type",
         "-of", "json", str(video_path),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     data = json.loads(result.stdout or "{}")
     duration = float(data.get("format", {}).get("duration") or 0.0)
     fps = 0.0

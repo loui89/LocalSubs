@@ -1,4 +1,4 @@
-"""Font catalog: bundled fonts, fonts that ship with every Mac, and the user's own.
+"""Font catalog: bundled fonts, fonts that ship with macOS or Windows, and the user's own.
 
 libass picks a face by family name (name ID 1) plus the bold flag, so every
 weight we offer records exactly those two values; preview and export then
@@ -7,9 +7,11 @@ request the same face.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import struct
+import sys
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -24,20 +26,40 @@ FONT_EXTENSIONS = {".ttf", ".otf", ".ttc"}
 WEIGHTS = (400, 500, 700)
 DEFAULT_FAMILY = "Inter"
 
-# Not redistributable, so LocalSubs reads them from the Mac instead of bundling them.
-_SYSTEM = Path("/System/Library/Fonts")
-_SUPPLEMENTAL = _SYSTEM / "Supplemental"
-MAC_FONTS: dict[str, list[Path]] = {
-    "Helvetica": [_SYSTEM / "Helvetica.ttc"],
-    "Helvetica Neue": [_SYSTEM / "HelveticaNeue.ttc"],
-    "Avenir Next": [_SYSTEM / "Avenir Next.ttc"],
-    "Futura": [_SUPPLEMENTAL / "Futura.ttc"],
-    "Arial": [_SUPPLEMENTAL / "Arial.ttf", _SUPPLEMENTAL / "Arial Bold.ttf"],
-    "Verdana": [_SUPPLEMENTAL / "Verdana.ttf", _SUPPLEMENTAL / "Verdana Bold.ttf"],
-    "Georgia": [_SUPPLEMENTAL / "Georgia.ttf", _SUPPLEMENTAL / "Georgia Bold.ttf"],
-    "Trebuchet MS": [_SUPPLEMENTAL / "Trebuchet MS.ttf", _SUPPLEMENTAL / "Trebuchet MS Bold.ttf"],
-    "Impact": [_SUPPLEMENTAL / "Impact.ttf"],
-}
+
+
+def _system_fonts() -> dict[str, list[Path]]:
+    """Not redistributable, so LocalSubs reads them from the system instead of bundling them."""
+    if sys.platform == "win32":
+        d = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+        return {
+            "Arial": [d / "arial.ttf", d / "arialbd.ttf"],
+            "Segoe UI": [d / "segoeui.ttf", d / "segoeuib.ttf"],
+            "Calibri": [d / "calibri.ttf", d / "calibrib.ttf"],
+            "Verdana": [d / "verdana.ttf", d / "verdanab.ttf"],
+            "Tahoma": [d / "tahoma.ttf", d / "tahomabd.ttf"],
+            "Georgia": [d / "georgia.ttf", d / "georgiab.ttf"],
+            "Trebuchet MS": [d / "trebuc.ttf", d / "trebucbd.ttf"],
+            "Impact": [d / "impact.ttf"],
+        }
+    if sys.platform == "darwin":
+        d = Path("/System/Library/Fonts")
+        s = d / "Supplemental"
+        return {
+            "Helvetica": [d / "Helvetica.ttc"],
+            "Helvetica Neue": [d / "HelveticaNeue.ttc"],
+            "Avenir Next": [d / "Avenir Next.ttc"],
+            "Futura": [s / "Futura.ttc"],
+            "Arial": [s / "Arial.ttf", s / "Arial Bold.ttf"],
+            "Verdana": [s / "Verdana.ttf", s / "Verdana Bold.ttf"],
+            "Georgia": [s / "Georgia.ttf", s / "Georgia Bold.ttf"],
+            "Trebuchet MS": [s / "Trebuchet MS.ttf", s / "Trebuchet MS Bold.ttf"],
+            "Impact": [s / "Impact.ttf"],
+        }
+    return {}
+
+
+SYSTEM_FONTS = _system_fonts()
 
 
 class FontError(Exception):
@@ -57,7 +79,7 @@ class Face:
 @dataclass
 class Family:
     name: str
-    origin: str  # "incluida", "mac" or "tuya"
+    origin: str  # "incluida", "sistema" or "tuya"
     faces: dict[int, Face] = field(default_factory=dict)
 
     @property
@@ -143,7 +165,7 @@ def _add_faces(families: dict[str, Family], faces: list[Face], origin: str, fami
         if face.italic or face.weight not in WEIGHTS:
             continue
         name = family_name or face.family
-        if origin == "mac" and family_name not in (face.family, face.ass_name):
+        if origin == "sistema" and family_name not in (face.family, face.ass_name):
             continue
         family = families.setdefault(name, Family(name=name, origin=origin))
         clash = any(
@@ -176,11 +198,11 @@ def _catalog() -> dict[str, Family]:
     for folder in sorted(p for p in FONTS_DIR.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
         faces = [f for path in _font_files(folder) for f in read_faces(path)]
         _add_faces(families, faces, "incluida", folder.name)
-    for name, paths in MAC_FONTS.items():
+    for name, paths in SYSTEM_FONTS.items():
         if name in families:
             continue
         faces = [f for path in paths if path.exists() for f in _safe_faces(path)]
-        _add_faces(families, faces, "mac", name)
+        _add_faces(families, faces, "sistema", name)
     for path in _font_files(USER_FONTS_DIR):
         faces = _safe_faces(path)
         _add_faces(families, [f for f in faces if f.family not in families or families[f.family].origin == "tuya"], "tuya")
@@ -208,7 +230,7 @@ def get_family(name: str) -> Family:
 
 
 def catalog_payload() -> list[dict]:
-    order = {"incluida": 0, "mac": 1, "tuya": 2}
+    order = {"incluida": 0, "sistema": 1, "tuya": 2}
     items = sorted(catalog().values(), key=lambda f: (order[f.origin], f.name.lower()))
     return [
         {

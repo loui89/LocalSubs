@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
 import subprocess
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -432,8 +434,12 @@ def export(project_id: str, payload: dict = Body(...)):
 @app.post("/api/proyectos/{project_id}/abrir-carpeta")
 def open_folder(project_id: str):
     project = _project(project_id)
-    if shutil.which("open"):
+    if sys.platform == "win32":
+        os.startfile(project.dir)  # type: ignore[attr-defined]
+    elif shutil.which("open"):
         subprocess.run(["open", str(project.dir)], check=False)
+    elif shutil.which("xdg-open"):
+        subprocess.run(["xdg-open", str(project.dir)], check=False)
     return {"ok": True}
 
 

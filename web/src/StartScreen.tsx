@@ -166,7 +166,7 @@ export default function StartScreen({ onOpen }: { onOpen: (id: string, choice: S
             <p className="text-[12px] leading-relaxed text-texto-2">
               Usa el modelo Whisper <span className="text-texto">{selected.model}</span>.{' '}
               {selected.cached ? (
-                'Ya está descargado en esta Mac.'
+                'Ya está descargado en esta computadora.'
               ) : (
                 <span className="text-corto">
                   La primera vez se descarga (~{formatSize(selected.size_mb)}) y queda guardado para las siguientes.

@@ -34,7 +34,7 @@ def probe_video_dimensions(video_path: Path) -> tuple[int, int]:
         "-of", "json",
         str(video_path),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise BurnError(
             f"No se pudo leer la resolucion de '{video_path.name}' con ffprobe.\n"
@@ -70,7 +70,7 @@ def probe_duration(video_path: Path) -> float:
         "-of", "default=noprint_wrappers=1:nokey=1",
         str(video_path),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     try:
         return float(result.stdout.strip())
     except ValueError:
@@ -93,7 +93,8 @@ def burn_subtitles(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     work_dir = ass_path.parent
-    fonts_dir_rel = os.path.relpath(fonts_dir.resolve(), start=work_dir.resolve())
+    # FFmpeg filter arguments treat backslashes as escapes, so Windows paths go as forward slashes.
+    fonts_dir_rel = Path(os.path.relpath(fonts_dir.resolve(), start=work_dir.resolve())).as_posix()
     filter_arg = f"ass={ass_path.name}:fontsdir={fonts_dir_rel}"
 
     cmd = [
@@ -109,7 +110,7 @@ def burn_subtitles(
         str(output_path.resolve()),
     ]
     if on_progress is None:
-        result = subprocess.run(cmd, capture_output=True, text=True, cwd=work_dir)
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=work_dir)
         returncode, stderr = result.returncode, result.stderr
     else:
         returncode, stderr = _run_with_progress(cmd, work_dir, probe_duration(video_path), on_progress)
@@ -128,8 +129,8 @@ def _run_with_progress(
     import tempfile
 
     cmd = cmd[:1] + ["-progress", "pipe:1", "-nostats"] + cmd[1:]
-    with tempfile.TemporaryFile(mode="w+") as err:
-        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=err, text=True)
+    with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as err:
+        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", errors="replace")
         assert proc.stdout is not None
         for line in proc.stdout:
             key, _, value = line.strip().partition("=")

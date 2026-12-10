@@ -24,13 +24,10 @@ def check_ffmpeg() -> None:
         return
     raise FFmpegNotFoundError(
         "No se encontro FFmpeg en el sistema.\n\n"
-        "Opciones para instalarlo:\n"
-        "  1) Con Homebrew:       brew install ffmpeg\n"
-        "  2) Binario estatico (sin Homebrew): descargar un build desde\n"
-        "     https://www.osxexperts.net/ y colocarlo en una carpeta de tu\n"
-        "     PATH (por ejemplo ~/.local/bin).\n\n"
-        "Importante: el FFmpeg debe incluir soporte de libass (subtitulos).\n"
-        "Verificalo con:  ffmpeg -filters | grep ass\n"
+        "La forma mas facil de arreglarlo: vuelve a correr la linea de instalacion\n"
+        "de LocalSubs (esta en el README); trae su propio FFmpeg.\n\n"
+        "Si prefieres instalarlo a mano, el FFmpeg debe incluir libass (subtitulos).\n"
+        "Verificalo con:  ffmpeg -filters\n"
         "Debe aparecer una linea con el filtro 'ass'."
     )
 
@@ -56,7 +53,7 @@ def extract_audio(video_path: Path, output_wav: Path) -> Path:
         "-ac", "1",
         str(output_wav),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise AudioExtractionError(
             f"FFmpeg no pudo extraer el audio de '{video_path.name}'.\n"
