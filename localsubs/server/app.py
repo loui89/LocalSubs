@@ -27,8 +27,17 @@ from localsubs.editing import (
     split_cue,
 )
 from localsubs.export.ass import build_ass
+from localsubs import fonts
+from localsubs.look import (
+    RANGES,
+    Look,
+    all_presets,
+    default_preset,
+    delete_user_preset,
+    find_preset,
+    save_user_preset,
+)
 from localsubs.project import (
-    FONTS_DIR,
     OUTPUT_ROOT,
     STYLES,
     VIDEO_EXTENSIONS,
@@ -89,6 +98,20 @@ def _preset(payload: dict):
     return style, preset, warnings
 
 
+def _look(payload: dict, style: str) -> Look:
+    return Look.from_dict(payload.get("look"), base=default_preset(style).look)
+
+
+def _saved_look(meta: dict, style: str) -> tuple[str, Look]:
+    """The project's look; projects made before looks existed get the style's preset."""
+    preset = find_preset(meta.get("preset_id"))
+    if preset is None or preset.mode != style:
+        preset = default_preset(style)
+    if meta.get("look") and meta.get("preset_id") == preset.id:
+        return preset.id, Look.from_dict(meta["look"], base=preset.look)
+    return preset.id, preset.look
+
+
 def open_video(path: Path) -> Project:
     """Create (or reuse) the project folder for a video on disk."""
     path = path.resolve()
@@ -142,6 +165,8 @@ def _project_payload(project: Project) -> dict:
             "miniaturas": project.thumbs(),
         },
     }
+    data["preset_id"], look = _saved_look(meta, style)
+    data["look"] = look.to_dict()
     if project.has_transcript() and not data["transcribing"]:
         data.update(project.cues_for(style))
         data["model"] = project.transcript().model
@@ -150,6 +175,50 @@ def _project_payload(project: Project) -> dict:
         data["limits"] = limits_of(preset)
         data["cues"] = []
     return data
+
+
+@app.get("/api/estilos")
+def styles_catalog():
+    return {
+        "presets": [p.to_dict() for p in all_presets()],
+        "fuentes": fonts.catalog_payload(),
+        "rangos": RANGES,
+    }
+
+
+@app.post("/api/estilos")
+def save_preset(payload: dict = Body(...)):
+    style = _style(payload.get("mode"))
+    try:
+        preset = save_user_preset(str(payload.get("name", "")), style, _look(payload, style))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return preset.to_dict()
+
+
+@app.delete("/api/estilos/{preset_id}")
+def remove_preset(preset_id: str):
+    if not delete_user_preset(preset_id):
+        raise HTTPException(404, "Ese estilo no existe o no es tuyo.")
+    return {"ok": True}
+
+
+@app.get("/api/fuentes/{family}/{index}")
+def font_file(family: str, index: int):
+    path = fonts.file_for(family, index)
+    if path is None:
+        raise HTTPException(404, "Fuente no encontrada.")
+    return FileResponse(path, headers={"Cache-Control": "max-age=86400"})
+
+
+@app.post("/api/fuentes")
+async def upload_font(file: UploadFile = File(...)):
+    content = await file.read()
+    try:
+        added = fonts.add_user_font(file.filename or "fuente.ttf", content)
+    except fonts.FontError as exc:
+        raise HTTPException(400, str(exc))
+    return {"agregadas": added, "fuentes": fonts.catalog_payload()}
 
 
 @app.get("/api/inicio")
@@ -269,19 +338,34 @@ def change_style(project_id: str, payload: dict = Body(...)):
         all_limits[style] = limits_of(preset)
         project.write_meta(limits=all_limits)
     project.write_meta(style=style)
+    if payload.get("look") is not None:
+        preset = find_preset(payload.get("preset_id")) or default_preset(style)
+        project.write_meta(preset_id=preset.id, look=_look(payload, style).to_dict())
     if resegment:
         project.discard_edit(style)
     return project.cues_for(style, limits, prefer_saved=not resegment)
+
+
+@app.put("/api/proyectos/{project_id}/apariencia")
+def save_look(project_id: str, payload: dict = Body(...)):
+    """Autosave for the look sliders; never touches the subtitles themselves."""
+    project = _project(project_id)
+    style = _style(project.read_meta().get("style", "cine"))
+    preset = find_preset(payload.get("preset_id")) or default_preset(style)
+    project.write_meta(preset_id=preset.id, look=_look(payload, style).to_dict())
+    return {"ok": True}
 
 
 @app.post("/api/proyectos/{project_id}/ass", response_class=PlainTextResponse)
 def ass_text(project_id: str, payload: dict = Body(...)):
     """The exact .ass the export will burn, for the preview."""
     project = _project(project_id)
-    _style_name, preset, _ = _preset(payload)
+    style, preset, _ = _preset(payload)
     info = project.read_meta().get("video") or {}
     cues = [cue_from_dict(c)[0] for c in payload.get("cues", [])]
-    return build_ass(cues, preset, int(info.get("width") or 1920), int(info.get("height") or 1080))
+    return build_ass(
+        cues, preset, _look(payload, style), int(info.get("width") or 1920), int(info.get("height") or 1080)
+    )
 
 
 @app.post("/api/proyectos/{project_id}/texto")
@@ -337,8 +421,9 @@ def export(project_id: str, payload: dict = Body(...)):
     source = _source(project)
     style, preset, _ = _preset(payload)
     hub.forget(project.id, "exportacion")
+    look = _look(payload, style)
     started = jobs.start_export(
-        hub, project, source, style, limits_of(preset), payload.get("cues", []), bool(payload.get("burn", True))
+        hub, project, source, style, limits_of(preset), look, payload.get("cues", []), bool(payload.get("burn", True))
     )
     return {"started": started}
 
@@ -350,8 +435,6 @@ def open_folder(project_id: str):
         subprocess.run(["open", str(project.dir)], check=False)
     return {"ok": True}
 
-
-app.mount("/fuentes", StaticFiles(directory=FONTS_DIR), name="fuentes")
 
 if (STATIC_DIR / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")

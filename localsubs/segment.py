@@ -62,13 +62,6 @@ class CinePreset:
     merge_gap_s: float
     close_gap_ms: float
     fade_ms: float
-    font: str
-    font_weight: int
-    font_size_pct: float
-    color: str
-    shadow: str
-    position: str
-    safe_margin_pct: float
 
     @classmethod
     def from_dict(cls, data: dict) -> "CinePreset":
@@ -90,14 +83,6 @@ class SocialPreset:
     max_gap_s: float
     close_gap_ms: float
     pop_ms: float
-    font: str
-    font_weight: int
-    font_size_pct: float
-    color: str
-    highlight_color: str
-    outline_pct: float
-    position: str
-    safe_margin_pct: float
 
     @classmethod
     def from_dict(cls, data: dict) -> "SocialPreset":

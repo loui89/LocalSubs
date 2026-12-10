@@ -20,14 +20,6 @@ DEFAULT_PRESET = SocialPreset(
     max_gap_s=0.5,
     close_gap_ms=250,
     pop_ms=120,
-    font="Inter",
-    font_weight=700,
-    font_size_pct=7.5,
-    color="#FFFFFF",
-    highlight_color="#FFD60A",
-    outline_pct=1.0,
-    position="middle-center",
-    safe_margin_pct=8,
 )
 
 

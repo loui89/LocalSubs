@@ -17,9 +17,10 @@ from localsubs.editing import cue_from_dict, cue_to_dict
 from localsubs.export.ass import write_ass
 from localsubs.export.srt import write_srt
 from localsubs.export.vtt import write_vtt
+from localsubs.fonts import fonts_dir_for
+from localsubs.look import Look
 from localsubs.media import make_preview, make_thumbnails, make_waveform
 from localsubs.project import (
-    FONTS_DIR,
     Project,
     limits_of,
     preset_with_limits,
@@ -160,11 +161,15 @@ def _media(hub: EventHub, project: Project, source: Path) -> None:
         send(f"No se pudo preparar la vista previa: {exc}")
 
 
-def start_export(hub: EventHub, project: Project, source: Path, style: str, limits: dict, cues: list[dict], burn: bool) -> bool:
-    return _start(project.id, "exportacion", _export, hub, project, source, style, limits, cues, burn)
+def start_export(
+    hub: EventHub, project: Project, source: Path, style: str, limits: dict, look: Look, cues: list[dict], burn: bool
+) -> bool:
+    return _start(project.id, "exportacion", _export, hub, project, source, style, limits, look, cues, burn)
 
 
-def _export(hub: EventHub, project: Project, source: Path, style: str, limits: dict, cues_data: list[dict], burn: bool) -> None:
+def _export(
+    hub: EventHub, project: Project, source: Path, style: str, limits: dict, look: Look, cues_data: list[dict], burn: bool
+) -> None:
     def send(**data):
         hub.publish(project.id, {"type": "exportacion", **data})
 
@@ -181,15 +186,16 @@ def _export(hub: EventHub, project: Project, source: Path, style: str, limits: d
         ass_path = project.dir / f"{stem}{suffix}.ass"
         write_srt(cues, srt_path)
         write_vtt(cues, vtt_path)
-        write_ass(cues, preset, ass_path, info["width"], info["height"])
+        write_ass(cues, preset, look, ass_path, info["width"], info["height"])
         files = [srt_path.name, vtt_path.name, ass_path.name]
 
         if burn:
             mp4_path = project.dir / f"{stem}{suffix}_subtitulado.mp4"
-            burn_subtitles(
-                source, ass_path, mp4_path, FONTS_DIR,
-                on_progress=lambda f: send(fase="exportando", progreso=round(0.02 + 0.98 * f, 3)),
-            )
+            with fonts_dir_for(look.font, project.dir) as fonts_dir:
+                burn_subtitles(
+                    source, ass_path, mp4_path, fonts_dir,
+                    on_progress=lambda f: send(fase="exportando", progreso=round(0.02 + 0.98 * f, 3)),
+                )
             files.append(mp4_path.name)
 
         send(fase="listo", progreso=1.0, carpeta=str(project.dir), archivos=files, limits=limits_of(preset))

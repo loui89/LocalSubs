@@ -1,32 +1,23 @@
 """ASS (Advanced SubStation Alpha) subtitle exporter.
 
-Produces the file that FFmpeg + libass burn onto the video (localsubs/burn.py).
+Produces the file that FFmpeg + libass burn onto the video (localsubs/burn.py)
+and that the interface's preview renders with libass in the browser.
 
-- Estilo Cine: fuente Inter, centro inferior, sombra suave y fundido.
-- Estilo Social: fuente Inter en negrita, contorno marcado, rebote de
-  entrada y resaltado de la palabra que suena (un evento ASS por palabra,
-  sin usar karaoke nativo: asi solo la palabra activa cambia de color y las
-  demas vuelven al color base, en vez de acumularse como en karaoke clasico).
+Cine shows whole sentences with a fade. Social shows a few words with a pop
+and one ASS event per word, so only the spoken word takes the highlight
+color instead of accumulating like classic karaoke.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from localsubs.fonts import get_family
+from localsubs.look import Look
 from localsubs.segment import Cue, CinePreset, SocialPreset
 
-# Family names libass must request; they match the name records inside fonts/*.ttf.
-_FONT_BY_WEIGHT = {
-    400: ("Inter", 0),
-    500: ("Inter Medium", 0),
-    700: ("Inter", -1),  # Inter-Bold.ttf registers as "Inter" with the Bold flag
-}
-
-_ALIGNMENT_BY_POSITION = {
-    "bottom-center": 2,
-    "middle-center": 5,
-    "top-center": 8,
-}
+# Bottom-anchored so two-line subtitles grow upward from the chosen height.
+_ALIGNMENT = {"left": 1, "center": 2, "right": 3}
 
 
 def _format_time(seconds: float) -> str:
@@ -41,10 +32,6 @@ def _hex_to_ass_color(hex_color: str, alpha: int = 0) -> str:
     hex_color = hex_color.lstrip("#")
     r, g, b = hex_color[0:2], hex_color[2:4], hex_color[4:6]
     return f"&H{alpha:02X}{b.upper()}{g.upper()}{r.upper()}&"
-
-
-def _resolve_font(font_weight: int) -> tuple[str, int]:
-    return _FONT_BY_WEIGHT.get(font_weight, ("Inter", 0))
 
 
 def _escape_ass_text(text: str) -> str:
@@ -77,91 +64,85 @@ _EVENTS_FORMAT = (
 def build_ass(
     cues: list[Cue],
     preset: CinePreset | SocialPreset,
+    look: Look,
     video_width: int,
     video_height: int,
 ) -> str:
     """The .ass text. The interface's preview renders this exact text with
     libass in the browser, so preview and exported video match."""
-    if isinstance(preset, SocialPreset):
-        return _build_social_ass(cues, preset, video_width, video_height)
-    return _build_cine_ass(cues, preset, video_width, video_height)
+    social = isinstance(preset, SocialPreset)
+    style, position = _style_line(preset, look, video_width, video_height)
+    lines = [
+        _script_info(preset, video_width, video_height),
+        "[V4+ Styles]", _STYLE_FORMAT, style, "",
+        "[Events]", _EVENTS_FORMAT,
+    ]
+    for cue in cues:
+        if social:
+            lines.extend(_social_events(cue, preset, look, position))
+        else:
+            lines.append(_cine_event(cue, preset, look, position))
+    return "\n".join(lines) + "\n"
 
 
 def write_ass(
     cues: list[Cue],
     preset: CinePreset | SocialPreset,
+    look: Look,
     output_path: Path,
     video_width: int,
     video_height: int,
 ) -> None:
-    content = build_ass(cues, preset, video_width, video_height)
+    content = build_ass(cues, preset, look, video_width, video_height)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(content, encoding="utf-8")
 
 
-def _build_cine_ass(
-    cues: list[Cue], preset: CinePreset, video_width: int, video_height: int
-) -> str:
-    fontname, bold = _resolve_font(preset.font_weight)
-    fontsize = round(preset.font_size_pct / 100 * video_height)
-    margin_v = round(preset.safe_margin_pct / 100 * video_height)
-    alignment = _ALIGNMENT_BY_POSITION.get(preset.position, 2)
-    primary_color = _hex_to_ass_color(preset.color, alpha=0)
-    # No \\blur: libass blurs in pixels, so it would differ between preview and export.
-    back_color = _hex_to_ass_color("#000000", alpha=0x60)
-    shadow = max(1, round(video_height * 0.0018))
+def font_px(look: Look, video_width: int, video_height: int) -> float:
+    return look.size / 100 * min(video_width, video_height)
 
+
+def _style_line(preset, look: Look, video_width: int, video_height: int) -> tuple[str, str]:
+    face = get_family(look.font).face(look.weight)
+    size = font_px(look, video_width, video_height)
+    outline = round(look.outline * size, 2)
+    shadow_alpha = round(255 * (1 - look.shadow_opacity / 100))
     style = (
-        f"Style: {preset.name},{fontname},{fontsize},{primary_color},"
-        f"&H000000FF&,&H00000000&,{back_color},{bold},0,0,0,100,100,0,0,"
-        f"1,0,{shadow},{alignment},10,10,{margin_v},1"
+        f"Style: {preset.name},{face.ass_name},{round(size)},{_hex_to_ass_color(look.color)},"
+        f"&H000000FF&,{_hex_to_ass_color(look.outline_color)},"
+        f"{_hex_to_ass_color(look.shadow_color, alpha=shadow_alpha)},{-1 if face.bold else 0},0,0,0,"
+        f"100,100,0,0,1,{outline},0,{_ALIGNMENT[look.align]},0,0,0,1"
     )
+    tags = f"\\pos({round(look.x / 100 * video_width)},{round(look.y / 100 * video_height)})"
+    if look.shadow_opacity > 0 and (look.shadow_x or look.shadow_y):
+        # No \\blur: libass blurs in pixels, so it would differ between preview and export.
+        tags += f"\\xshad{round(look.shadow_x * size, 2)}\\yshad{round(look.shadow_y * size, 2)}"
+    return style, tags
 
+
+def _text(text: str, look: Look) -> str:
+    return _escape_ass_text(text.upper() if look.uppercase else text)
+
+
+def _cine_event(cue: Cue, preset: CinePreset, look: Look, position: str) -> str:
+    text = "\\N".join(_text(line, look) for line in cue.lines)
     fade = round(preset.fade_ms)
-    lines = [_script_info(preset, video_width, video_height), "[V4+ Styles]", _STYLE_FORMAT, style, "", "[Events]", _EVENTS_FORMAT]
-    for cue in cues:
-        text = "\\N".join(_escape_ass_text(line) for line in cue.lines)
-        override = f"{{\\fad({fade},{fade})}}"
-        lines.append(
-            f"Dialogue: 0,{_format_time(cue.start)},{_format_time(cue.end)},"
-            f"{preset.name},,0,0,0,,{override}{text}"
-        )
-    return "\n".join(lines) + "\n"
-
-
-def _build_social_ass(
-    cues: list[Cue], preset: SocialPreset, video_width: int, video_height: int
-) -> str:
-    fontname, bold = _resolve_font(preset.font_weight)
-    fontsize = round(preset.font_size_pct / 100 * video_height)
-    margin_v = round(preset.safe_margin_pct / 100 * video_height)
-    outline = round(preset.outline_pct / 100 * video_height)
-    alignment = _ALIGNMENT_BY_POSITION.get(preset.position, 5)
-    primary_color = _hex_to_ass_color(preset.color, alpha=0)
-    highlight_color = _hex_to_ass_color(preset.highlight_color, alpha=0)
-    outline_color = _hex_to_ass_color("#000000", alpha=0)
-
-    style = (
-        f"Style: {preset.name},{fontname},{fontsize},{primary_color},"
-        f"&H000000FF&,{outline_color},&H00000000&,{bold},0,0,0,100,100,0,0,"
-        f"1,{outline},0,{alignment},10,10,{margin_v},1"
+    return (
+        f"Dialogue: 0,{_format_time(cue.start)},{_format_time(cue.end)},"
+        f"{preset.name},,0,0,0,,{{{position}\\fad({fade},{fade})}}{text}"
     )
 
-    lines = [_script_info(preset, video_width, video_height), "[V4+ Styles]", _STYLE_FORMAT, style, "", "[Events]", _EVENTS_FORMAT]
-    pop = round(preset.pop_ms)
-    for cue in cues:
-        lines.extend(_social_events(cue, preset, highlight_color, pop))
-    return "\n".join(lines) + "\n"
 
-
-def _social_events(cue: Cue, preset: SocialPreset, highlight_color: str, pop_ms: int) -> list[str]:
+def _social_events(cue: Cue, preset: SocialPreset, look: Look, position: str) -> list[str]:
     """One ASS event per word, so only the currently spoken word is
     highlighted while the others stay in the base colour (not cumulative
     like classic ASS karaoke).
     """
     events: list[str] = []
     n = len(cue.words)
+    pop_ms = round(preset.pop_ms)
     pop_tag = f"\\fscx60\\fscy60\\t(0,{pop_ms},\\fscx105\\fscy105)\\t({pop_ms},{pop_ms + 80},\\fscx100\\fscy100)"
+    highlight = _hex_to_ass_color(look.highlight)
 
     for i, active_word in enumerate(cue.words):
         # A manual timing edit can leave a word partly outside its cue.
@@ -175,15 +156,15 @@ def _social_events(cue: Cue, preset: SocialPreset, highlight_color: str, pop_ms:
 
         tokens = []
         for j, w in enumerate(cue.words):
-            token = _escape_ass_text(w.text)
+            token = _text(w.text, look)
             if j == i:
-                token = f"{{\\c{highlight_color}}}{token}{{\\c}}"
+                token = f"{{\\c{highlight}}}{token}{{\\c}}"
             tokens.append(token)
         text = " ".join(tokens)
 
-        override = f"{{{pop_tag}}}" if i == 0 else ""
+        override = position + (pop_tag if i == 0 else "")
         events.append(
             f"Dialogue: 0,{_format_time(seg_start)},{_format_time(seg_end)},"
-            f"{preset.name},,0,0,0,,{override}{text}"
+            f"{preset.name},,0,0,0,,{{{override}}}{text}"
         )
     return events

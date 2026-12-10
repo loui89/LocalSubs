@@ -23,13 +23,6 @@ DEFAULT_PRESET = CinePreset(
     merge_gap_s=1.0,
     close_gap_ms=250,
     fade_ms=150,
-    font="Inter",
-    font_weight=500,
-    font_size_pct=5.2,
-    color="#FFFFFF",
-    shadow="soft",
-    position="bottom-center",
-    safe_margin_pct=8,
 )
 
 

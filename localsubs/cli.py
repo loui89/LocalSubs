@@ -10,23 +10,16 @@ from localsubs.burn import BurnError, burn_subtitles, probe_video_dimensions
 from localsubs.export.ass import write_ass
 from localsubs.export.srt import write_srt
 from localsubs.export.vtt import write_vtt
-from localsubs.project import OUTPUT_ROOT
+from localsubs.fonts import fonts_dir_for
+from localsubs.look import builtin_presets
+from localsubs.project import OUTPUT_ROOT, load_preset
 from localsubs.segment import (
-    CinePreset,
     SegmentStats,
-    SocialPreset,
     apply_overrides,
     segment_cine,
     segment_social,
 )
 from localsubs.transcript import get_or_create_transcript
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-PRESET_PATHS = {
-    "cine": PROJECT_ROOT / "presets" / "cine.json",
-    "social": PROJECT_ROOT / "presets" / "social.json",
-}
-FONTS_DIR = PROJECT_ROOT / "fonts"
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -50,9 +43,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--style",
-        choices=["cine", "social"],
+        choices=[p.id for p in builtin_presets()],
         default="cine",
-        help="Estilo de subtitulo: Cine (frases completas) o Social (1 a 3 palabras resaltadas). Por defecto: cine.",
+        help=(
+            "Estilo de subtitulo. Cine, Documental, Podcast y Clasico muestran frases completas; "
+            "Social e Impacto, 1 a 3 palabras con la que suena resaltada. Por defecto: cine."
+        ),
     )
     parser.add_argument("--lang", default="es", help="Idioma del audio (por defecto: es).")
     parser.add_argument(
@@ -101,12 +97,9 @@ def main(argv: list[str] | None = None) -> int:
     output_dir = OUTPUT_ROOT / video_path.stem
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    if args.style == "social":
-        preset: CinePreset | SocialPreset = SocialPreset.load(PRESET_PATHS["social"])
-    else:
-        preset = CinePreset.load(PRESET_PATHS["cine"])
+    style = next(p for p in builtin_presets() if p.id == args.style)
     preset, warnings = apply_overrides(
-        preset,
+        load_preset(style.mode),
         min_chars=args.min_chars,
         max_chars=args.max_chars,
         line_chars=args.line_chars,
@@ -114,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     for warning in warnings:
         print(f"Aviso: {warning}")
 
-    print(f"Procesando '{video_path.name}' (estilo {preset.name})...")
+    print(f"Procesando '{video_path.name}' (estilo {style.name})...")
     transcript = get_or_create_transcript(
         video_path,
         output_dir,
@@ -123,14 +116,14 @@ def main(argv: list[str] | None = None) -> int:
         retranscribe=args.retranscribe,
     )
 
-    if args.style == "social":
+    if style.mode == "social":
         cues, stats = segment_social(transcript, preset)
     else:
         cues, stats = segment_cine(transcript, preset)
     if not cues:
         print("Aviso: no se detecto habla en el audio; no se genero ningun subtitulo.")
 
-    # Social gets a suffix so it never overwrites the Cine files.
+    # Every style but Cine gets a suffix so it never overwrites the Cine files.
     suffix = "" if args.style == "cine" else f"_{args.style}"
     srt_path = output_dir / f"{video_path.stem}{suffix}.srt"
     vtt_path = output_dir / f"{video_path.stem}{suffix}.vtt"
@@ -144,14 +137,15 @@ def main(argv: list[str] | None = None) -> int:
     except BurnError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
-    write_ass(cues, preset, ass_path, width, height)
+    write_ass(cues, preset, style.look, ass_path, width, height)
 
     mp4_path = None
     if args.burn:
         mp4_path = output_dir / f"{video_path.stem}{suffix}_subtitulado.mp4"
         print("Quemando los subtitulos sobre el video (esto puede tardar unos minutos)...")
         try:
-            burn_subtitles(video_path, ass_path, mp4_path, FONTS_DIR)
+            with fonts_dir_for(style.look.font, output_dir) as fonts_dir:
+                burn_subtitles(video_path, ass_path, mp4_path, fonts_dir)
         except BurnError as exc:
             print(f"Error al quemar los subtitulos: {exc}", file=sys.stderr)
             return 1

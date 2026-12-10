@@ -17,6 +17,7 @@ from localsubs.editing import (
     words_from_cues,
 )
 from localsubs.export.ass import build_ass
+from localsubs.look import default_preset
 from localsubs.segment import CinePreset, Cue, SocialPreset
 from localsubs.transcribe import WordInfo
 
@@ -125,7 +126,7 @@ def test_words_from_cues_are_time_ordered():
 def test_social_ass_clamps_words_to_a_shortened_cue():
     cue = make_cue(["uno", "dos", "tres"], start=0.0, step=0.5)
     cue.end = 0.8  # the user shortened the cue in the timeline
-    ass = build_ass([cue], SOCIAL, 1080, 1920)
+    ass = build_ass([cue], SOCIAL, default_preset("social").look, 1080, 1920)
     events = [line for line in ass.splitlines() if line.startswith("Dialogue:")]
     for line in events:
         start, end = line.split(",")[1:3]
@@ -136,5 +137,5 @@ def test_social_ass_clamps_words_to_a_shortened_cue():
 def test_cine_ass_has_no_resolution_dependent_blur():
     cue = make_cue(["Hola", "mundo."])
     for height in (720, 2160):
-        ass = build_ass([cue], CINE, height * 16 // 9, height)
+        ass = build_ass([cue], CINE, default_preset("cine").look, height * 16 // 9, height)
         assert "\\blur" not in ass

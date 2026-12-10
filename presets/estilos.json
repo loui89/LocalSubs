@@ -1,0 +1,63 @@
+[
+  {
+    "id": "cine",
+    "name": "Cine",
+    "mode": "cine",
+    "look": {
+      "font": "Inter", "weight": 500, "size": 5.2, "color": "#FFFFFF",
+      "align": "center", "x": 50, "y": 92,
+      "outline": 0, "shadow_x": 0.035, "shadow_y": 0.035, "shadow_opacity": 62
+    }
+  },
+  {
+    "id": "social",
+    "name": "Social",
+    "mode": "social",
+    "look": {
+      "font": "Inter", "weight": 700, "size": 7.5, "color": "#FFFFFF", "highlight": "#FFD60A",
+      "align": "center", "x": 50, "y": 54,
+      "outline": 0.133, "outline_color": "#000000", "shadow_opacity": 0
+    }
+  },
+  {
+    "id": "impacto",
+    "name": "Impacto",
+    "mode": "social",
+    "look": {
+      "font": "Anton", "weight": 400, "uppercase": true, "size": 9, "color": "#FFFFFF", "highlight": "#30D158",
+      "align": "center", "x": 50, "y": 56,
+      "outline": 0.1, "outline_color": "#000000",
+      "shadow_x": 0, "shadow_y": 0.07, "shadow_opacity": 70
+    }
+  },
+  {
+    "id": "documental",
+    "name": "Documental",
+    "mode": "cine",
+    "look": {
+      "font": "Libre Baskerville", "weight": 400, "size": 4.4, "color": "#FFFFFF",
+      "align": "left", "x": 7, "y": 90,
+      "outline": 0, "shadow_x": 0.03, "shadow_y": 0.04, "shadow_opacity": 75
+    }
+  },
+  {
+    "id": "podcast",
+    "name": "Podcast",
+    "mode": "cine",
+    "look": {
+      "font": "Montserrat", "weight": 700, "size": 5.8, "color": "#FFFFFF",
+      "align": "center", "x": 50, "y": 86,
+      "outline": 0.08, "outline_color": "#000000", "shadow_opacity": 0
+    }
+  },
+  {
+    "id": "clasico",
+    "name": "Clásico",
+    "mode": "cine",
+    "look": {
+      "font": "Roboto", "weight": 500, "size": 5.4, "color": "#FFE45C",
+      "align": "center", "x": 50, "y": 92,
+      "outline": 0.07, "outline_color": "#000000", "shadow_opacity": 0
+    }
+  }
+]
