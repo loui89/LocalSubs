@@ -157,7 +157,9 @@ npm run build
 ```
 
 La compilación queda en `rotulo/server/static/`, que es lo que sirve
-`uv run rotulo`.
+`uv run rotulo`. Esa carpeta sí se guarda en git, así quien descarga Rótulo
+no necesita Node.js. Si cambias algo en `web/`, vuelve a compilar y guarda
+también la carpeta `rotulo/server/static/` en el mismo commit.
 
 ## Próximos pasos
 
