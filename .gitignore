@@ -18,3 +18,7 @@ salida/
 # Metadatos de macOS en discos externos (AppleDouble)
 ._*
 .DS_Store
+
+# Interfaz (fase 3): dependencias de Node y la compilacion
+web/node_modules/
+rotulo/server/static/

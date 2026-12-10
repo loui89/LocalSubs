@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/* Inter viene incluida en el proyecto (fonts/), nada se descarga de internet. */
+@font-face {
+  font-family: "Inter";
+  src: url("/fuentes/Inter-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fuentes/Inter-Medium.ttf") format("truetype");
+  font-weight: 500 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fuentes/Inter-Bold.ttf") format("truetype");
+  font-weight: 700 800;
+  font-display: swap;
+}
+
+/* Tokens de docs/SPEC.md, "Diseño y movimiento" (ver DESIGN.md). */
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --color-fondo: #0b0b0d;
+  --color-superficie: #161618;
+  --color-elevada: #1f1f23;
+  --color-elevada-2: #2a2a30;
+  --color-borde: rgb(255 255 255 / 0.08);
+  --color-texto: #f5f5f7;
+  --color-texto-2: #8e8e93;
+  --color-acento: #ffd60a;
+  --color-pista-sub: #5e5ce6;
+  --color-pista-sub-idle: #4b49c8;
+  --color-pista-audio: #32ade6;
+  --color-corto: #ff9f0a;
+  --color-largo: #ff6b5e;
+  --radius-control: 10px;
+  --radius-panel: 14px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+/* Texto de bloques del timeline: se desvanece al final, nunca se monta sobre el vecino. */
+.fade-end {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.caret {
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .pulse-dot {
+    animation: none;
+  }
+}
