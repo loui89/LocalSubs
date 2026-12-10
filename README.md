@@ -1,0 +1,106 @@
+# Rótulo
+
+Generador local de subtítulos para video: entra un video, sale el video con
+subtítulos quemados y los archivos `.srt`, `.vtt` y `.ass`. Todo corre en tu
+Mac, sin subir nada a internet y sin crear cuentas.
+
+Estado actual: **Fase 1 — motor por línea de comandos** (sin interfaz todavía).
+Estilo disponible: **Cine** (frases completas, como en una película).
+
+La especificación completa del proyecto está en [`docs/SPEC.md`](docs/SPEC.md).
+
+## Requisitos
+
+- macOS con chip Apple (M1/M2/M3...).
+- [uv](https://docs.astral.sh/uv/) para manejar Python (no usa el Python del
+  sistema ni pip global).
+- FFmpeg con soporte de libass (para quemar subtítulos). Verificalo con:
+
+  ```bash
+  ffmpeg -filters | grep ass
+  ```
+
+  Debe aparecer una línea con el filtro `ass`. Si no tienes FFmpeg, instálalo
+  con Homebrew (`brew install ffmpeg`) o descarga un binario estático que
+  incluya libass.
+
+## Instalación
+
+Dentro de la carpeta del proyecto:
+
+```bash
+uv sync
+```
+
+Esto crea un entorno virtual en `.venv/` y descarga las dependencias de
+Python (no instala nada fuera de esta carpeta).
+
+## Uso
+
+```bash
+uv run rotulo mivideo.mp4 --lang es --model small --burn
+```
+
+La primera vez que uses un modelo de Whisper, se descarga una sola vez y
+queda en caché (`~/.cache/huggingface`). El tamaño aproximado según el
+modelo:
+
+| Modelo | Peso aproximado |
+| --- | --- |
+| tiny | 75 MB |
+| base | 145 MB |
+| small (por defecto) | 490 MB |
+| medium | 1.5 GB |
+| large-v3-turbo | 1.6 GB |
+| large-v3 | 3.1 GB |
+
+### Opciones
+
+| Opción | Qué hace | Por defecto |
+| --- | --- | --- |
+| `--lang` | Idioma del audio | `es` |
+| `--model` | Modelo de Whisper | `small` |
+| `--min-chars` | Mínimo de caracteres por subtítulo | el del preset (12) |
+| `--max-chars` | Máximo de caracteres por subtítulo | el del preset (84) |
+| `--line-chars` | Máximo de caracteres por línea | el del preset (42) |
+| `--burn` | También genera el MP4 con subtítulos quemados | apagado |
+| `--retranscribe` | Fuerza una nueva transcripción aunque ya exista `transcript.json` | apagado |
+
+Si `--max-chars` termina pasando de 2 × `--line-chars`, Rótulo lo ajusta
+automáticamente y avisa en la Terminal.
+
+### Qué genera
+
+Para `mivideo.mp4`, todo queda en `salida/mivideo/`:
+
+```text
+salida/mivideo/
+├── transcript.json           # la transcripcion, con tiempos por palabra
+├── mivideo.srt
+├── mivideo.vtt
+├── mivideo.ass
+└── mivideo_subtitulado.mp4   # solo si usaste --burn
+```
+
+`transcript.json` es la fuente de verdad: si ya existe, Rótulo lo reutiliza
+en la siguiente corrida en lugar de volver a transcribir (usa
+`--retranscribe` para forzarlo). Tus videos originales nunca se tocan ni se
+modifican; `salida/` no se sube a git.
+
+## Pruebas
+
+```bash
+uv run pytest
+```
+
+## Próximos pasos (fase 2 en adelante)
+
+- Estilo Social (1 a 3 palabras, con resaltado).
+- Presets propios además de Cine.
+- Motor MLX para transcribir más rápido en Apple Silicon.
+- Interfaz local con vista previa (fase 3).
+
+## Licencia
+
+MIT. La fuente Inter incluida en `fonts/` usa licencia SIL Open Font License
+(ver `LICENSE-INTER.txt`).
