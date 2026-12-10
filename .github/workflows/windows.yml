@@ -1,0 +1,81 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Pruebas
+        run: uv run pytest -q
+
+  install:
+    runs-on: windows-latest
+    env:
+      LOCALSUBS_REF: ${{ github.sha }}
+      LOCALSUBS_STRICT: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar con la linea del README
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1 | iex"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Video de prueba con voz
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$env:RUNNER_TEMP\voz.wav")
+          $s.Speak("Hello, this is a short test of LocalSubs on Windows. The subtitles should appear at the bottom of the video, and they should look the same as in the preview.")
+          $s.Dispose()
+          & "$HOME\.localsubs\bin\ffmpeg.exe" -v error -y -f lavfi -i color=c=gray:s=1280x720:r=25 -i "$env:RUNNER_TEMP\voz.wav" -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac "$env:RUNNER_TEMP\prueba windows.mp4"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Transcribir y quemar subtitulos
+        shell: cmd
+        run: |
+          set "PATH=%USERPROFILE%\.local\bin;%PATH%"
+          call localsubs "%RUNNER_TEMP%\prueba windows.mp4" --burn --model tiny --lang en --style impacto || exit /b 1
+
+      - name: Revisar archivos y fuente de Windows
+        shell: powershell
+        run: |
+          $out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'LocalSubs\prueba windows'
+          Get-ChildItem $out
+          foreach ($f in 'prueba windows_impacto.srt', 'prueba windows_impacto_subtitulado.mp4') {
+            if (-not (Test-Path (Join-Path $out $f))) { Write-Error "Falta $f"; exit 1 }
+          }
+          Get-Content (Join-Path $out 'prueba windows_impacto.srt') -Encoding UTF8 | Select-Object -First 8
+          $env:PATH = "$HOME\.localsubs\bin;$env:PATH"
+          $py = "$HOME\.localsubs\app\.venv\Scripts\python.exe"
+          & $py "$env:GITHUB_WORKSPACE\.github\windows_check.py" "$env:RUNNER_TEMP\prueba windows.mp4" "$env:RUNNER_TEMP\frames"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$HOME\.localsubs\bin\ffmpeg.exe" -v error -y -ss 3 -i (Join-Path $out 'prueba windows_impacto_subtitulado.mp4') -frames:v 1 "$env:RUNNER_TEMP\frames\impacto.png"
+
+      - name: Abrir la interfaz
+        shell: powershell
+        run: |
+          Start-Process -FilePath "$HOME\.local\bin\localsubs.cmd" -ArgumentList '--puerto', '8770' -WindowStyle Hidden
+          for ($i = 0; $i -lt 30; $i++) {
+            try { $r = Invoke-RestMethod http://127.0.0.1:8770/api/estilos; break } catch { Start-Sleep 2 }
+          }
+          if (-not $r) { Write-Error 'La interfaz no respondio'; exit 1 }
+          "$($r.presets.Count) estilos, $($r.fuentes.Count) fuentes"
+          $r.fuentes | Where-Object origin -eq 'sistema' | ForEach-Object { $_.name }
+          $page = Invoke-WebRequest http://127.0.0.1:8770/ -UseBasicParsing
+          if ($page.Content -notmatch 'LocalSubs') { Write-Error 'La pagina no cargo'; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cuadros-windows
+          path: ${{ runner.temp }}/frames
