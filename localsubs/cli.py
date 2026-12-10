@@ -10,6 +10,7 @@ from localsubs.burn import BurnError, burn_subtitles, probe_video_dimensions
 from localsubs.export.ass import write_ass
 from localsubs.export.srt import write_srt
 from localsubs.export.vtt import write_vtt
+from localsubs.project import OUTPUT_ROOT
 from localsubs.segment import (
     CinePreset,
     SegmentStats,
@@ -97,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: no se encontro el video '{video_path}'.", file=sys.stderr)
         return 1
 
-    output_dir = PROJECT_ROOT / "salida" / video_path.stem
+    output_dir = OUTPUT_ROOT / video_path.stem
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if args.style == "social":

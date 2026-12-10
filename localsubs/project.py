@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 from dataclasses import asdict
 from pathlib import Path
@@ -38,7 +39,8 @@ from localsubs.transcript import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_ROOT = PROJECT_ROOT / "salida"
+# The installer points this at ~/Desktop/LocalSubs; a source checkout uses salida/.
+OUTPUT_ROOT = Path(os.environ.get("LOCALSUBS_OUTPUT") or PROJECT_ROOT / "salida").expanduser()
 FONTS_DIR = PROJECT_ROOT / "fonts"
 PRESET_PATHS = {
     "cine": PROJECT_ROOT / "presets" / "cine.json",
